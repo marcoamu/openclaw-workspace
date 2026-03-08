@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cronología: Ataque a Irán - Israel/EE.UU.</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    
+    /* Header */
+    header {
+      text-align: center;
+      padding: 40px 0;
+      margin-bottom: 40px;
+    }
+    header h1 {
+      font-size: 3rem;
+      background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    header p { font-size: 1.2rem; color: #888; }
+    .updated { color: #6bcb77; font-size: 0.9rem; }
+    
+    /* Stats Grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 50px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 25px;
+      text-align: center;
+    }
+    .stat-card.danger { border-color: #ff6b6b; }
+    .stat-card.warning { border-color: #ffd93d; }
+    .stat-card.success { border-color: #6bcb77; }
+    .stat-value { font-size: 3rem; font-weight: bold; }
+    .stat-label { color: #888; font-size: 0.9rem; margin-top: 5px; }
+    
+    /* Timeline */
+    .timeline { position: relative; padding-left: 30px; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(to bottom, #ff6b6b, #ffd93d, #6bcb77);
+      border-radius: 2px;
+    }
+    .day {
+      position: relative;
+      margin-bottom: 50px;
+      padding-left: 30px;
+    }
+    .day::before {
+      content: '';
+      position: absolute;
+      left: -37px;
+      top: 0;
+      width: 18px;
+      height: 18px;
+      background: #1a1a2e;
+      border: 4px solid #ffd93d;
+      border-radius: 50%;
+    }
+    .day.saturday::before { border-color: #ff6b6b; }
+    .day.sunday::before { border-color: #ffd93d; }
+    .day.monday::before { border-color: #6bcb77; }
+    
+    .day-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .day-badge {
+      background: #ffd93d;
+      color: #1a1a2e;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+    .day.saturday .day-badge { background: #ff6b6b; color: #fff; }
+    .day.sunday .day-badge { background: #ffd93d; color: #1a1a2e; }
+    .day.monday .day-badge { background: #6bcb77; color: #1a1a2e; }
+    
+    .date { color: #888; }
+    
+    /* Events */
+    .event {
+      background: rgba(255,255,255,0.05);
+      border-left: 4px solid #4a5568;
+      padding: 20px;
+      margin-bottom: 15px;
+      border-radius: 0 12px 12px 0;
+    }
+    .event.critical { border-color: #ff6b6b; }
+    .event.warning { border-color: #ffd93d; }
+    .event.info { border-color: #4a90d9; }
+    .event.success { border-color: #6bcb77; }
+    
+    .event-time {
+      color: #ffd93d;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+    .event h3 { margin-bottom: 10px; font-size: 1.1rem; }
+    .event p { color: #aaa; font-size: 0.95rem; line-height: 1.6; }
+    .event . casualties { 
+      display: inline-block;
+      background: rgba(255,107,107,0.2);
+      color: #ff6b6b;
+      padding: 5px 12px;
+      border-radius: 15px;
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+    
+    /* Impact Cards */
+    .impact {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 50px;
+    }
+    .impact-card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 25px;
+    }
+    .impact-card h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+      font-size: 1.2rem;
+    }
+    .impact-card ul { list-style    .impact-card: none; }
+ li {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      color: #aaa;
+    }
+    .impact-card li:last-child { border: none; }
+    .up { color: #6bcb77; }
+    .down { color: #ff6b6b; }
+    .neutral { color: #ffd93d; }
+    
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      header h1 { font-size: 2rem; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat-value { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚔️ CRONOLOGÍA: Ataque a Irán</h1>
+      <p>Israel / Estados Unidos vs Irán - Marzo 2026</p>
+      <p class="updated">Última actualización: 2 Marzo 2026, 17:30 UTC</p>
+    </header>
+    
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card danger">
+        <div class="stat-value">555+</div>
+        <div class="stat-label">Muertos en Irán</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-value">3</div>
+        <div class="stat-label">Tropas USA Muertas</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="stat-value">3</div>
+        <div class="stat-label">Días de Conflicto</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">9</div>
+        <div class="stat-label">Muertos en Israel</div>
+      </div>
+    </div>
+    
+    <!-- Timeline -->
+    <h2 style="margin-bottom: 30px; font-size: 1.8rem;">📅 Línea de Tiempo</h2>
+    
+    <div class="timeline">
+      <!-- SÁBADO -->
+      <div class="day saturday">
+        <div class="day-header">
+          <span class="day-badge">SÁBADO</span>
+          <span class="date">28 Febrero 2026</span>
+        </div>
+        
+        <div class="event critical">
+          <div class="event-time">Antes del ataque</div>
+          <h3>☠️ Muerte de Khamenei</h3>
+          <p>El Líder Supremo de Irán muere, creando un vacío de poder y tensiones adicionales.</p>
+        </div>
+        
+        <div class="event critical">
+          <div class="event-time">Ataque inicial</div>
+          <h3>🚀 Ataque Inicial USA + Israel</h3>
+          <p>Estados Unidos e Israel lanzan strikes coordinados contra instalaciones nucleares y militares iraníes.</p>
+        </div>
+      </div>
+      
+      <!-- DOMINGO -->
+      <div class="day sunday">
+        <div class="day-header">
+          <span class="day-badge">DOMINGO</span>
+          <span class="date">1 Marzo 2026</span>
+        </div>
+        
+        <div class="event warning">
+          <div class="event-time">Escalada</div>
+          <h3>✈️ Intensificación de Ataques Aéreos</h3>
+          <p>EE.UU. e Israel intensifican los ataques aéreos contra objetivos iraníes.</p>
+        </div>
+        
+        <div class="event info">
+          <div class="event-time">Instalaciones</div>
+          <h3>💥 Objetivos Golpeados</h3>
+          <p>Instalaciones nucleares, sitios militares e infraestructura crítica都被 targeting.</p>
+        </div>
+        
+        <div class="event info">
+          <div class="event-time">Reacción mundial</div>
+          <h3>🌍 Reacciones Internacionales</h3>
+          <p>Líderes mundiales condenan o apoyan los ataques. ONU reunida de emergencia.</p>
+        </div>
+      </div>
+      
+      <!-- LUNES -->
+      <div class="day monday">
+        <div class="day-header">
+          <span class="day-badge">LUNES</span>
+          <span class="date">2 Marzo 2026</span>
+        </div>
+        
+        <div class="event critical">
+          <div class="event-time">Retaliación</div>
+          <h3>☢️ Iran Responde con Misiles</h3>
+          <p>Irán lanza missiles retaliatorios contra Israel.</p>
+          <span class="casualties">⚠️ Nivel de escalada ALTO</span>
+        </div>
+        
+        <div class="event critical">
+          <div class="event-time">Impacto civil</div>
+          <h3>🏘️ Beit Shemesh Golpeado</h3>
+          <p>Misil iraníllega a Beit Shemesh, Israel central.</p>
+          <span class="casualties">9 Muertos, 20 Heridos</span>
+        </div>
+        
+        <div class="event warning">
+          <div class="event-time">Difusión regional</div>
+          <h3>🇦🇪 Dubai Alcanzada</h3>
+          <p>Misiles iraníes también alcanzan territorio de Emiratos Árabes Unidos.</p>
+        </div>
+        
+        <div class="event danger">
+          <div class="event-time">Bajas americanas</div>
+          <h3>🇺🇸 3 Tropas USA Muertas</h3>
+          <p>Primeras bajas militares estadounidenses en el conflicto.</p>
+        </div>
+        
+        <div class="event warning">
+          <div class="event-time">Declaración</div>
+          <h3>⚔️ Trump: "4 Semanas o Menos"</h3>
+          <p>El Presidente Trump indica que la operación podría terminar en 4 semanas o menos.</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Impact -->
+    <h2 style="margin: 50px 0 30px; font-size: 1.8rem;">📊 Impacto en Mercados</h2>
+    
+    <div class="impact">
+      <div class="impact-card">
+        <h3>💵 Dólar</h3>
+        <ul>
+          <li><span class="up">▲</span> Sube - Safe Haven</li>
+          <li>Inversores buscan estabilidad</li>
+        </ul>
+      </div>
+      
+      <div class="impact-card">
+        <h3>🪙 Oro (Gold)</h3>
+        <ul>
+          <li><span class="up">▲</span> $3,000+ previsto</li>
+          <li>Corrección temporal posible</li>
+          <li>Safe Haven tradicional</li>
+        </ul>
+      </div>
+      
+      <div class="impact-card">
+        <h3>₿ Bitcoin</h3>
+        <ul>
+          <li><span class="neutral">━</span> Volátil</li>
+          <li>Caída inicial, recover parcial</li>
+          <li>Aún visto como "riesgo"</li>
+        </ul>
+      </div>
+      
+      <div class="impact-card">
+        <h3>🛢️ Petróleo (Oil)</h3>
+        <ul>
+          <li><span class="down">▼</span> Presión bajista</li>
+          <li>Trump: "Oil under $2/gallon"</li>
+          <li>Menos tensión = menos precio</li>
+        </ul>
+      </div>
+    </div>
+    
+    <footer>
+      <p>📊 Panel de Control - Generado automáticamente</p>
+      <p>Fuente: YouTube News, Google News, CSIS, Al Jazeera, NY Times</p>
+    </footer>
+  </div>
+</body>
+</html>

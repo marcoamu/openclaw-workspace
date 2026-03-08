@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Research Database - VPSMoncly</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2a3a; }
+    .header h1 { font-size: 1.5rem; }
+    .header a { color: #6366f1; text-decoration: none; }
+    .stats-bar { display: flex; gap: 15px; padding: 15px 20px; background: #12121a; border-bottom: 1px solid #2a2a3a; flex-wrap: wrap; }
+    .stat { padding: 8px 16px; background: #1a1a25; border-radius: 8px; font-size: 0.9rem; }
+    .stat strong { color: #6366f1; }
+    .filters { padding: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 200px; }
+    .search-box input { width: 100%; padding: 12px; background: #1a1a25; border: 1px solid #2a2a3a; border-radius: 8px; color: #fff; }
+    .filter-btn { padding: 10px 16px; background: #1a1a25; border: 1px solid #2a2a3a; border-radius: 8px; color: #888; cursor: pointer; font-size: 0.85rem; }
+    .filter-btn:hover, .filter-btn.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+    .results { padding: 0 20px 20px; }
+    .item { background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+    .item:hover { border-color: #3a3a4a; }
+    .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; }
+    .item-title { font-weight: 600; font-size: 1rem; flex: 1; }
+    .badge { padding: 4px 10px; border-radius: 15px; font-size: 0.75rem; font-weight: 500; }
+    .badge-finance { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+    .badge-ai { background: rgba(99, 102, 241, 0.2); color: #6366f1; }
+     .badge-tiktok { background: rgba(236, 72, 153, 0.2); color: #ec4899; }
+    .badge-youtube { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    .badge-viral { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+    .badge-content { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+    .badge-default { background: rgba(136, 136, 160, 0.2); color: #8888a0; }
+    .item-content { color: #888; font-size: 0.9rem; margin: 10px 0; }
+    .item-footer { display: flex; justify-content: space-between; font-size: 0.8rem; color: #555; padding-top: 10px; border-top: 1px solid #2a2a3a; }
+    .pagination { display: flex; justify-content: center; gap: 10px; padding: 20px; }
+    .page-btn { padding: 10px 16px; background: #1a1a25; border: 1px solid #2a2a3a; border-radius: 8px; color: #fff; cursor: pointer; }
+    .page-btn:hover, .page-btn.active { background: #6366f1; }
+    .loading, .empty { text-align: center; padding: 60px; color: #888; }
+    .spinner { width: 40px; height: 40px; border: 3px solid #2a2a3a; border-top-color: #6366f1; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔬 Research Database</h1>
+    <a href="dashboard.html">← Volver</a>
+  </div>
+  
+  <div class="stats-bar">
+    <div class="stat">📊 <strong id="total">0</strong> registros</div>
+    <div class="stat">📺 YouTube: <strong id="yt">0</strong></div>
+    <div class="stat">📈 Finance: <strong id="fin">0</strong></div>
+    <div class="stat">🎬 Content: <strong id="cont">0</strong></div>
+  </div>
+  
+  <div class="filters">
+    <div class="search-box">
+      <input type="text" id="search" placeholder="🔍 Buscar...">
+    </div>
+    <button class="filter-btn active" data-filter="all">Todos</button>
+    <button class="filter-btn" data-filter="finance">📈 Finance</button>
+    <button class="filter-btn" data-filter="ai">🤖 AI</button>
+    <button class="filter-btn" data-filter="content">🎬 Content</button>
+    <button class="filter-btn" data-filter="tiktok">🎵 TikTok</button>
+    <button class="filter-btn" data-filter="youtube">📺 YouTube</button>
+    <button class="filter-btn" data-filter="viral">🔥 Viral (>10K)</button>
+    <button class="filter-btn" data-filter="recent">🕐 Reciente</button>
+  </div>
+  
+  <div class="results" id="results">
+    <div class="loading"><div class="spinner"></div><p>Cargando...</p></div>
+  </div>
+  
+  <div class="pagination" id="pagination"></div>
+
+  <script>
+    const API = 'http://212.227.107.120:3001';
+    let allData = [], page = 1, perPage = 15, filter = 'all', search = '';
+    
+    async function load() {
+      try {
+        const r = await fetch(API + '/research-data?limit=584');
+        const d = await r.json();
+        
+        document.getElementById('total').textContent = d.stats.total;
+        document.getElementById('yt').textContent = d.stats.youtube;
+        document.getElementById('fin').textContent = d.stats.finance;
+        document.getElementById('cont').textContent = d.stats.content;
+        
+        allData = d.data || [];
+        render();
+      } catch(e) {
+        document.getElementById('results').innerHTML = '<div class="empty">❌ Error: ' + e.message + '</div>';
+      }
+    }
+    
+    function getFiltered() {
+      let f = allData;
+      if (filter !== 'all') {
+        f = f.filter(i => {
+          const t = (i.tags || '').toLowerCase();
+          const src = (i.fuente || '').toLowerCase();
+          const views = i.views || 0;
+          const date = new Date(i.created_at || Date.now());
+          const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+          
+          if (filter === 'finance') return t.includes('stock') || t.includes('crypto') || t.includes('commodity');
+          if (filter === 'architecture') return t.includes('ai-architecture');
+          if (filter === 'ai') return t.includes('ai');
+          if (filter === 'content') return t.includes('content');
+          if (filter === 'tiktok') return src.includes('tiktok') || t.includes('tiktok');
+          if (filter === 'youtube') return src.includes('youtube') || t.includes('youtube');
+          if (filter === 'viral') return views > 10000;
+          if (filter === 'recent') return date.getTime() > thirtyDaysAgo;
+          if (filter === '10') return (i.relevance || 5) >= 10;
+          if (filter === '8') return (i.relevance || 5) >= 8 && (i.relevance || 5) < 10;
+          if (filter === '6') return (i.relevance || 5) >= 6 && (i.relevance || 5) < 8;
+          return true;
+        });
+      }
+      if (search) {
+        const s = search.toLowerCase();
+        f = f.filter(i => (i.titulo||'').toLowerCase().includes(s) || (i.contenido||'').toLowerCase().includes(s));
+      }
+      return f;
+    }
+    
+    function render() {
+      const f = getFiltered();
+      const totalPages = Math.ceil(f.length / perPage);
+      const start = (page - 1) * perPage;
+      const data = f.slice(start, start + perPage);
+      
+      if (data.length === 0) {
+        document.getElementById('results').innerHTML = '<div class="empty">🔍 Sin resultados</div>';
+      } else {
+        document.getElementById('results').innerHTML = data.map(i => {
+          const tags = i.tags || '';
+          const src = i.fuente || '';
+          const views = i.views || 0;
+          let badge = 'badge-default', label = 'Research';
+          const rel = i.relevance || 5;
+          const relStars = rel >= 10 ? '⭐⭐⭐⭐⭐' : rel >= 8 ? '⭐⭐⭐⭐' : rel >= 6 ? '⭐⭐⭐' : rel >= 4 ? '⭐⭐' : '⭐';
+          if (tags.includes('crypto') || tags.includes('stock')) { badge = 'badge-finance'; label = 'Finance'; }
+          else if (tags.includes('tiktok') || src.includes('tiktok')) { badge = 'badge-tiktok'; label = 'TikTok'; }
+          else if (tags.includes('youtube') || src.includes('youtube')) { badge = 'badge-youtube'; label = 'YouTube'; }
+          else if (tags.includes('ai')) { badge = 'badge-ai'; label = 'AI'; }
+          else if (tags.includes('content')) { badge = 'badge-content'; label = 'Content'; }
+          else if (views > 10000) { badge = 'badge-viral'; label = '🔥 Viral'; }
+          
+          return '<div class="item"><div class="item-header"><div class="item-title">' + (i.titulo||'').substring(0,70) + '...</div><span class="badge ' + badge + '">' + relStars + ' ' + label + '</span></div><div class="item-content">' + (i.contenido||'').substring(0,150) + '...</div><div class="item-footer"><span>' + (i.url ? '<a href="' + i.url + '" target="_blank">' + (i.channel_name || i.fuente || '') + '</a>' : (i.channel_name || i.fuente || '')||'') + '</span><span>' + new Date(i.created_at).toLocaleDateString('es-ES') + '</span></div></div>';
+        }).join('');
+      }
+      
+      // Pagination
+      let p = '<button class="page-btn" onclick="go(' + (page-1) + ')" ' + (page===1?'disabled':'') + '>←</button>';
+      for (let i=1; i<=Math.min(totalPages,5); i++) p += '<button class="page-btn ' + (i===page?'active':'') + '" onclick="go(' + i + ')">' + i + '</button>';
+      p += '<button class="page-btn" onclick="go(' + (page+1) + ')" ' + (page===totalPages?'disabled':'') + '>→</button>';
+      document.getElementById('pagination').innerHTML = totalPages > 1 ? p : '';
+    }
+    
+    function go(p) { page = p; render(); window.scrollTo(0,0); }
+    
+    document.getElementById('search').addEventListener('input', e => { search = e.target.value; page = 1; render(); });
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        filter = b.dataset.filter; page = 1; render();
+      });
+    });
+    
+    load();
+  </script>
+</body>
+</html>

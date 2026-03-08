@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📊 Contenido Extraído</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }
+    h1 { color: #22c55e; margin-bottom: 10px; }
+    a { color: #38bdf8; text-decoration: none; }
+    .filters { background: #1e293b; padding: 15px; border-radius: 8px; margin: 20px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .filters input, .filters select { padding: 10px 15px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; }
+    .filters input { flex: 1; min-width: 200px; }
+    .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .btn-primary { background: #22c55e; color: white; }
+    .btn-secondary { background: #64748b; color: white; }
+    .btn-transcribe { background: #f59e0b; color: #0f172a; }
+    .btn-delete { background: #ef4444; color: white; }
+    .stats { margin-left: auto; color: #94a3b8; }
+    
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab { padding: 12px 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #94a3b8; cursor: pointer; }
+    .tab.active { background: #22c55e; color: #0f172a; }
+    
+    .video-card { background: #1e293b; border-radius: 8px; padding: 15px; margin-bottom: 12px; border-left: 3px solid #334155; }
+    .video-card.transcribed { border-left-color: #22c55e; }
+    .video-card.transcribing { border-left-color: #38bdf8; }
+    .video-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; }
+    .video-title { font-weight: 600; font-size: 1rem; flex: 1; }
+    .stars { display: flex; gap: 2px; }
+    .star { color: #64748b; cursor: pointer; font-size: 1rem; }
+    .star.filled { color: #f59e0b; }
+    .video-meta { display: flex; gap: 15px; font-size: 0.8rem; color: #64748b; flex-wrap: wrap; margin: 8px 0; }
+    .badge { padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+    .badge-transcribed { background: #22c55e; color: white; }
+    .badge-pending { background: #f59e0b; color: #0f172a; }
+    .badge-transcribing { background: #38bdf8; color: #0f172a; }
+    .video-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .transcript { margin-top: 10px; padding: 10px; background: #0f172a; border-radius: 6px; font-size: 0.8rem; color: #94a3b8; max-height: 80px; overflow-y: auto; white-space: pre-wrap; }
+    .transcript.full { max-height: none; }
+    .btn-expand { background: #64748b; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; margin-left: 10px; }
+    
+    .pagination { display: flex; justify-content: center; gap: 8px; margin: 20px 0; }
+    .pagination button { padding: 8px 14px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #94a3b8; cursor: pointer; }
+    .pagination button.active { background: #22c55e; color: #0f172a; }
+    .pagination button:disabled { opacity: 0.5; }
+    .loading { color: #64748b; padding: 40px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>📊 Contenido Extraído</h1>
+  <p><a href="/">← Volver</a></p>
+  
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('tiktok')">🎵 TikTok</button>
+    <button class="tab" onclick="showTab('youtube')">📺 YouTube</button>
+  </div>
+  
+  <div class="filters">
+    <input type="text" id="search" placeholder="🔍 Buscar..." oninput="applyFilters()">
+    <select id="statusFilter" onchange="applyFilters()">
+      <option value="all">Todos</option>
+      <option value="transcribed">Transcritos</option>
+      <option value="pending">Pendientes</option>
+      <option value="transcribing">Transcribiendo</option>
+    </select>
+    <button class="btn btn-transcribe" onclick="transcribePending()">🎤 Transcribir pendientes</button>
+    <span class="stats" id="stats">0 videos</span>
+  </div>
+  
+  <div id="content"><div class="loading">Cargando...</div></div>
+  <div class="pagination" id="pagination"></div>
+
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    const PER_PAGE = 10;
+    let allData = { tiktok: [], youtube: [] };
+    let filtered = { tiktok: [], youtube: [] };
+    let page = { tiktok: 1, youtube: 1 };
+    let tab = 'tiktok';
+    let refreshInterval = null;
+    
+    async function load() {
+      const res = await fetch(API + '/api/content-simple');
+      allData = await res.json();
+      applyFilters();
+    }
+    
+    function applyFilters() {
+      const search = document.getElementById('search').value.toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      
+      ['tiktok', 'youtube'].forEach(p => {
+        filtered[p] = (allData[p] || []).filter(v => {
+          const title = (v.titulo || '').toLowerCase();
+          const name = (v.username || v.channel_name || '').toLowerCase();
+          const hasTranscript = v.transcripcion && v.transcripcion.length > 20;
+          const statusVal = v.transcripcion_status;
+          
+          const matchesSearch = !search || title.includes(search) || name.includes(search);
+          const matchesStatus = status === 'all' || 
+            (status === 'transcribed' && hasTranscript) ||
+            (status === 'pending' && !hasTranscript && statusVal !== 'transcribing') ||
+            (status === 'transcribing' && statusVal === 'transcribing');
+          return matchesSearch && matchesStatus;
+        });
+        page[p] = 1;
+      });
+      render();
+    }
+    
+    function render() {
+      const videos = filtered[tab];
+      const start = (page[tab] - 1) * PER_PAGE;
+      const pageVideos = videos.slice(start, start + PER_PAGE);
+      
+      const transcribed = videos.filter(v => v.transcripcion && v.transcripcion.length > 20).length;
+      document.getElementById('stats').textContent = videos.length + ' videos (' + transcribed + ' transcritos)';
+      
+      if (!pageVideos.length) {
+        document.getElementById('content').innerHTML = '<div class="loading">No hay contenido</div>';
+        return;
+      }
+      
+      let html = '';
+      pageVideos.forEach(v => {
+        const hasTranscript = v.transcripcion && v.transcripcion.length > 20;
+        const statusVal = v.transcripcion_status;
+        const cardClass = statusVal === 'transcribing' ? 'transcribing' : (hasTranscript ? 'transcribed' : '');
+        const name = v.username || v.channel_name || '?';
+        
+        html += '<div class="video-card ' + cardClass + '">' +
+          '<div class="video-header">' +
+            '<div class="video-title">' + (v.titulo || 'Sin título') + '</div>' +
+            '<div class="stars">' + genStars(v.calificacion || 0, v.id) + '</div>' +
+          '</div>' +
+          '<div class="video-meta">' +
+            '<span>👁️ ' + fmtNum(v.views) + '</span>' +
+            '<span>❤️ ' + fmtNum(v.likes) + '</span>' +
+            '<span>📅 ' + fmtDate(v.fecha_publicacion) + '</span>' +
+            '<span>📥 ' + fmtDate(v.fecha_extraccion) + '</span>' +
+            '<span>@' + name + '</span>' +
+            '<span class="badge ' + (statusVal === 'transcribing' ? 'badge-transcribing' : (hasTranscript ? 'badge-transcribed' : 'badge-pending')) + '">' + 
+              (statusVal === 'transcribing' ? '🔄' : (hasTranscript ? '✅' : '⏳')) + '</span>' +
+          '</div>' +
+          '<div class="video-actions">' +
+            '<button class="btn btn-delete" style="padding:6px 12px;font-size:0.8rem;" onclick="deleteOne(\'' + v.id + '\')">🗑️</button>' +
+            '<button class="btn btn-transcribe" style="padding:6px 12px;font-size:0.8rem;" id="btn_' + v.id + '" onclick="transcribe(\'' + v.id + '\',\'' + (v.video_url || '').replace(/'/g, "\\'") + '\')">' + 
+              (statusVal === 'transcribing' ? '🔄' : '🎤') + '</button>' +
+            (v.video_url ? '<a href="' + v.video_url + '" target="_blank" class="btn btn-secondary" style="padding:6px 12px;font-size:0.8rem;text-decoration:none;">🔗</a>' : '') +
+          '</div>';
+        
+        if (hasTranscript) {
+          html += '<div class="transcript" id="transcript_' + v.id + '">' + v.transcripcion.substring(0, 200) + 
+            '<button class="btn-expand" onclick="toggleTranscript(\'' + v.id + '\')">Ver todo</button></div>';
+        }
+        html += '</div>';
+      });
+      
+      document.getElementById('content').innerHTML = html;
+      renderPagination(videos.length);
+    }
+    
+    function renderPagination(total) {
+      const totalPages = Math.ceil(total / PER_PAGE);
+      let html = '<button ' + (page[tab] === 1 ? 'disabled' : '') + ' onclick="changePage(' + (page[tab] - 1) + ')">←</button>';
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= page[tab] - 1 && i <= page[tab] + 1)) {
+          html += '<button class="' + (i === page[tab] ? 'active' : '') + '" onclick="changePage(' + i + ')">' + i + '</button>';
+        }
+      }
+      html += '<button ' + (page[tab] === totalPages ? 'disabled' : '') + ' onclick="changePage(' + (page[tab] + 1) + ')">→</button>';
+      document.getElementById('pagination').innerHTML = html;
+    }
+    
+    function changePage(p) {
+      const totalPages = Math.ceil(filtered[tab].length / PER_PAGE);
+      if (p < 1 || p > totalPages) return;
+      page[tab] = p;
+      render();
+    }
+    
+    function genStars(cal, id) {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        html += '<span class="star ' + (i <= cal ? 'filled' : '') + '" onclick="setRating(\'' + id + '\',' + i + ')">★</span>';
+      }
+      return html;
+    }
+    
+    function fmtNum(n) { return !n ? '0' : n >= 1000000 ? (n/1000000).toFixed(1) + 'M' : n >= 1000 ? (n/1000).toFixed(0) + 'K' : n; }
+    function fmtDate(d) { return d ? new Date(d).toLocaleString('es-ES') : 'N/A'; }
+    
+    function showTab(t) {
+      tab = t;
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      document.querySelector('.tab[onclick="showTab(\'' + t + '\')"]').classList.add('active');
+      render();
+    }
+    
+    function toggleTranscript(id) {
+      const el = document.getElementById('transcript_' + id);
+      const btn = el.querySelector('.btn-expand');
+      const video = filtered[tab].find(v => v.id === id);
+      if (!video) return;
+      
+      if (el.classList.contains('full')) {
+        el.classList.remove('full');
+        el.childNodes[0].textContent = video.transcripcion.substring(0, 200) + '...';
+        btn.textContent = 'Ver todo';
+      } else {
+        el.classList.add('full');
+        el.childNodes[0].textContent = video.transcripcion;
+        btn.textContent = 'Ver menos';
+      }
+    }
+    
+    async function deleteOne(id) {
+      if (!confirm('¿Eliminar?')) return;
+      await fetch(API + '/api/content/' + id + '?plataforma=' + tab, { method: 'DELETE' });
+      load();
+    }
+    
+    async function setRating(id, rating) {
+      await fetch(API + '/api/content/' + id + '/rating', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ calificacion: rating, plataforma: tab })
+      });
+      load();
+    }
+    
+    async function transcribe(id, url) {
+      if (!url) return;
+      document.getElementById('btn_' + id).textContent = '🔄';
+      const endpoint = tab === 'tiktok' ? '/api/content/' + id + '/transcribe-whisper' : '/api/content/' + id + '/transcribe';
+      await fetch(API + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ video_url: url, plataforma: tab })
+      });
+      refreshInterval = setInterval(load, 3000);
+      setTimeout(() => clearInterval(refreshInterval), 30000);
+    }
+    
+    async function transcribePending() {
+      const pending = filtered[tab].filter(v => !v.transcripcion || v.transcripcion.length < 20);
+      refreshInterval = setInterval(load, 3000);
+      for (const v of pending) {
+        if (v.video_url) await transcribe(v.id, v.video_url);
+      }
+      setTimeout(() => clearInterval(refreshInterval), 30000);
+    }
+    
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Cualidades de OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; overflow: hidden; }
+    .slide { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 60px; flex-direction: column; }
+    .slide.active { display: flex; }
+    .slide:nth-child(1) { background: linear-gradient(135deg, #1a1a2e, #16213e); }
+    .slide:nth-child(2) { background: linear-gradient(135deg, #16213e, #1e293b); }
+    .slide:nth-child(3) { background: linear-gradient(135deg, #1e293b, #334155); }
+    h1 { font-size: 3.5rem; background: linear-gradient(90deg, #38bdf8, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+    h2 { font-size: 2.5rem; color: #38bdf8; margin-bottom: 30px; }
+    p { font-size: 1.5rem; color: #94a3b8; max-width: 800px; text-align: center; line-height: 1.6; }
+    ul { font-size: 1.3rem; color: #cbd5e1; text-align: left; margin-left: 40px; }
+    li { margin-bottom: 15px; }
+    .nav { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 15px; }
+    .nav button { background: rgba(255,255,255,0.1); border: none; color: white; padding: 15px 30px; border-radius: 30px; cursor: pointer; font-size: 1rem; }
+    .nav button:hover { background: #8b5cf6; }
+    .counter { position: fixed; top: 30px; right: 30px; background: rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 20px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <!-- Slide 1: Title -->
+  <div class="slide active">
+    <h1>🤖 OpenClaw</h1>
+    <p>Tu asistente personal de IA con automatización completa</p>
+  </div>
+  
+  <!-- Slide 2: Features -->
+  <div class="slide">
+    <h2>✨ Características</h2>
+    <ul>
+      <li>🤖 <strong>6 Agentes</strong> automatizados (Research, Finance, Frontend, Backend, Writer, Designer)</li>
+      <li>📊 <strong>Dashboard</strong> con métricas en tiempo real</li>
+      <li>🌐 <strong>Multi-canal</strong>: Telegram, Discord, Signal, WhatsApp</li>
+      <li>📚 <strong>Base de datos</strong>: PostgreSQL + SQLite</li>
+      <li>⏰ <strong>Crons</strong> programables</li>
+    </ul>
+  </div>
+  
+  <!-- Slide 3: Capabilities -->
+  <div class="slide">
+    <h2>🚀 Capacidades</h2>
+    <ul>
+      <li>📺 <strong>Content Tracking</strong> de TikTok y YouTube</li>
+      <li>🎨 <strong>Generación</strong> de presentaciones automáticas</li>
+      <li>🔍 <strong>Research</strong> automatizado en la web</li>
+      <li>📈 <strong>Análisis</strong> financiero y de mercado</li>
+      <li>💾 <strong>Gestión</strong> de tareas con Kanban</li>
+    </ul>
+  </div>
+  
+  <!-- Slide 4: Why -->
+  <div class="slide">
+    <h2>💡 ¿Por qué OpenClaw?</h2>
+    <ul>
+      <li>✅ <strong>Gratis</strong> y Open Source</li>
+      <li>🔒 <strong>Privado</strong>: tus datos en tu servidor</li>
+      <li>🎯 <strong>Personalizable</strong>: skills y plugins</li>
+      <li>🌍 <strong>Comunidad</strong> activa</li>
+    </ul>
+  </div>
+  
+  <!-- Slide 5: End -->
+  <div class="slide">
+    <h1>🎉 ¡Pruébalo!</h1>
+    <p>Tu asistente de IA siempre disponible</p>
+  </div>
+  
+  <div class="counter"><span id="current">1</span> / 5</div>
+  <div class="nav">
+    <button onclick="prev()">←</button>
+    <button onclick="next()">→</button>
+  </div>
+  
+  <script>
+    let n = 0;
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    
+    function show(i) {
+      slides.forEach(s => s.classList.remove('active'));
+      slides[i].classList.add('active');
+      document.getElementById('current').textContent = i + 1;
+    }
+    
+    function next() { if (n < total - 1) { n++; show(n); } }
+    function prev() { if (n > 0) { n--; show(n); } }
+    
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ') next();
+      if (e.key === 'ArrowLeft') prev();
+    });
+  </script>
+</body>
+</html>

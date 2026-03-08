@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎛️ Mission Control</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Inter', sans-serif; 
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); 
+      color: #fff; 
+      min-height: 100vh;
+      padding: 40px;
+    }
+    
+    h1 { 
+      text-align: center; 
+      font-size: 3rem; 
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 40px;
+      font-size: 1.1rem;
+    }
+    
+    /* Quick Stats */
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-bottom: 50px;
+      flex-wrap: wrap;
+    }
+    
+    .stat-box {
+      background: #16161f;
+      border: 2px solid #333;
+      border-radius: 16px;
+      padding: 20px 30px;
+      text-align: center;
+      min-width: 150px;
+    }
+    
+    .stat-box .value { font-size: 2rem; font-weight: bold; color: #6366f1; }
+    .stat-box .label { color: #888; font-size: 0.9rem; margin-top: 5px; }
+    
+    /* Sections Grid */
+    .sections-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    .section-card {
+      background: #16161f;
+      border: 2px solid #333;
+      border-radius: 20px;
+      padding: 30px;
+      text-decoration: none;
+      color: #fff;
+      transition: all 0.3s;
+    }
+    
+    .section-card:hover {
+      transform: translateY(-5px);
+      border-color: #6366f1;
+    }
+    
+    .section-card .icon { font-size: 3rem; margin-bottom: 15px; }
+    .section-card h2 { font-size: 1.3rem; margin-bottom: 10px; }
+    .section-card p { color: #888; font-size: 0.9rem; }
+    
+    .section-card.agent { border-color: #3b82f6; }
+    .section-card.agent:hover { border-color: #60a5fa; }
+    
+    .section-card.analytics { border-color: #22c55e; }
+    .section-card.analytics:hover { border-color: #4ade80; }
+    
+    .section-card.dashboard { border-color: #8b5cf6; }
+    .section-card.dashboard:hover { border-color: #a78bfa; }
+    
+    .section-card.research { border-color: #f59e0b; }
+    .section-card.research:hover { border-color: #fbbf24; }
+    
+    .section-card.content { border-color: #ec4899; }
+    .section-card.content:hover { border-color: #f472b6; }
+    
+    .section-card.conflict { border-color: #ef4444; }
+    .section-card.conflict:hover { border-color: #f87171; }
+    
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 50px;
+      color: #444;
+      font-size: 0.8rem;
+    }
+    
+    /* Status indicators */
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .status-dot.online { background: #22c55e; }
+    .status-dot.offline { background: #ef4444; }
+  </style>
+</head>
+<body>
+  <h1>🎛️ Mission Control</h1>
+  <p class="subtitle">Panel de control central - VPSMoncly</p>
+  
+  <!-- Quick Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="value" id="taskCount">-</div>
+      <div class="label">Tareas Activas</div>
+    </div>
+    <div class="stat-box">
+      <div class="value" id="doneCount">-</div>
+      <div class="label">Completadas</div>
+    </div>
+    <div class="stat-box">
+      <div class="value" id="proposalCount">-</div>
+      <div class="label">Propuestas</div>
+    </div>
+    <div class="stat-box">
+      <div class="value" id="researchCount">-</div>
+      <div class="label">Research DB</div>
+    </div>
+  </div>
+  
+  <!-- Sections -->
+  <div class="sections-grid">
+    <!-- Agent Management -->
+    <a href="/agent-kanban.html" class="section-card agent">
+      <div class="icon">🤖</div>
+      <h2>📋 Kanban de Agentes</h2>
+      <p>Gestión de tareas, propuestas y resultados de los agentes</p>
+    </a>
+    
+    <a href="/agent-analytics.html" class="section-card analytics">
+      <div class="icon">📊</div>
+      <h2>Analytics</h2>
+      <p>Estadísticas de rendimiento de agentes y tareas</p>
+    </a>
+    
+    <a href="/dashboard.html" class="section-card dashboard">
+      <div class="icon">📈</div>
+      <h2>Dashboard Principal</h2>
+      <p>Resumen del sistema y enlaces principales</p>
+    </a>
+    
+    <a href="/research.html" class="section-card research">
+      <div class="icon">🔬</div>
+      <h2>Research Database</h2>
+      <p>Base de datos de investigaciones y videos</p>
+    </a>
+    
+    <a href="/iran-conflict.html" class="section-card conflict">
+      <div class="icon">⚔️</div>
+      <h2>Iran Conflict Timeline</h2>
+      <p>Cronología del conflicto Iran-Israel-US</p>
+    </a>
+    
+    <a href="/iran-presentation.html" class="section-card conflict">
+      <div class="icon">📑</div>
+      <h2>Presentación Conflicto</h2>
+      <p>Presentación interactiva del conflicto</p>
+    </a>
+    
+    <a href="/financial-summary-tts.html" class="section-card content">
+      <div class="icon">📻</div>
+      <h2>Resumen Financiero (Audio)</h2>
+      <p>Predicción de mercados con voz</p>
+    </a>
+    
+    <a href="/er-diagram.html" class="section-card dashboard">
+      <div class="icon">🗺️</div>
+      <h2>ER Diagram</h2>
+      <p>Diagrama de entidades de la base de datos</p>
+    </a>
+  </div>
+  
+  <div class="footer">
+    <p>🎛️ Mission Control | VPSMoncly | <span class="status-dot online"></span> Sistema Online</p>
+  </div>
+
+  <script>
+    const API = 'http://212.227.107.120:3001';
+    
+    async function loadStats() {
+      try {
+        // Tasks
+        const tasksRes = await fetch(API + '/api/tasks');
+        const tasks = await tasksRes.json();
+        
+        const active = tasks.filter(t => t.status !== 'done').length;
+        const done = tasks.filter(t => t.status === 'done').length;
+        const proposals = tasks.filter(t => t.proposal_status === 'pending').length;
+        
+        document.getElementById('taskCount').textContent = active;
+        document.getElementById('doneCount').textContent = done;
+        document.getElementById('proposalCount').textContent = proposals;
+        
+        // Research count
+        const researchRes = await fetch(API + '/api/research-data?limit=1');
+        const researchData = await researchRes.json();
+        document.getElementById('researchCount').textContent = researchData.length || '?';
+      } catch(e) {
+        console.error('Error loading stats:', e);
+      }
+    }
+    
+    loadStats();
+    setInterval(loadStats, 30000);
+  </script>
+</body>
+</html>

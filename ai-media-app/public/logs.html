@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📋 System Logs</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Inter', monospace; 
+      background: #0a0a0f; 
+      color: #fff; 
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    h1 { 
+      font-size: 1.5rem; 
+      margin-bottom: 15px;
+      color: #6366f1;
+    }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .back-btn {
+      background: #333;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .back-btn:hover { background: #444; }
+    
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .filter-btn {
+      background: #1a1a25;
+      border: 1px solid #333;
+      color: #888;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+    .filter-btn.active { background: #6366f1; color: #fff; border-color: #6366f1; }
+    .filter-btn.error { border-color: #ef4444; }
+    .filter-btn.warning { border-color: #f59e0b; }
+    .filter-btn.info { border-color: #3b82f6; }
+    
+    .log-container {
+      background: #16161f;
+      border-radius: 12px;
+      padding: 15px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    
+    .log-entry {
+      padding: 10px;
+      border-bottom: 1px solid #222;
+      font-size: 0.8rem;
+      display: grid;
+      grid-template-columns: 140px 80px 100px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    
+    .log-entry:last-child { border: none; }
+    
+    .log-time { color: #666; font-size: 0.7rem; }
+    .log-service { 
+      padding: 2px 8px; 
+      border-radius: 4px; 
+      font-size: 0.65rem; 
+      text-align: center;
+      background: #333;
+    }
+    .log-level {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      text-align: center;
+      font-weight: bold;
+    }
+    .log-level.error { background: #ef444420; color: #ef4444; }
+    .log-level.warning { background: #f59e0b20; color: #f59e0b; }
+    .log-level.info { background: #3b82f620; color: #3b82f6; }
+    .log-message { color: #ccc; }
+    
+    .log-entry.error { background: #ef444410; }
+    
+    .refresh-btn {
+      background: #22c55e;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .refresh-btn:hover { background: #16a34a; }
+    
+    .stats {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 15px;
+      font-size: 0.8rem;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📋 System Logs</h1>
+    <a href="/" class="back-btn">← Mission Control</a>
+  </div>
+  
+  <div class="stats" id="stats">Cargando...</div>
+  
+  <div class="filters">
+    <button class="filter-btn active" onclick="filterLogs('all')">Todos</button>
+    <button class="filter-btn error" onclick="filterLogs('error')">Errores</button>
+    <button class="filter-btn warning" onclick="filterLogs('warning')">Warnings</button>
+    <button class="filter-btn info" onclick="filterLogs('info')">Info</button>
+    <button class="refresh-btn" onclick="loadLogs()">🔄 Refresh</button>
+  </div>
+  
+  <div class="log-container" id="logs"></div>
+
+  <script>
+    const API = 'http://212.227.107.120:3001';
+    let allLogs = [];
+    let currentFilter = 'all';
+    
+    async function loadLogs() {
+      try {
+        const res = await fetch(API + '/api/logs?limit=200');
+        allLogs = await res.json();
+        renderLogs();
+      } catch(e) {
+        document.getElementById('logs').innerHTML = '<div style="padding:20px;color:#ef4444">Error cargando logs: ' + e.message + '</div>';
+      }
+    }
+    
+    function renderLogs() {
+      let logs = allLogs;
+      
+      if (currentFilter !== 'all') {
+        logs = logs.filter(l => l.level === currentFilter);
+      }
+      
+      const stats = {
+        total: allLogs.length,
+        error: allLogs.filter(l => l.level === 'error').length,
+        warning: allLogs.filter(l => l.level === 'warning').length,
+        info: allLogs.filter(l => l.level === 'info').length
+      };
+      
+      document.getElementById('stats').innerHTML = 
+        `Total: ${stats.total} | Errores: ${stats.error} | Warnings: ${stats.warning} | Info: ${stats.info}`;
+      
+      if (logs.length === 0) {
+        document.getElementById('logs').innerHTML = '<div style="padding:20px;color:#666">No hay logs</div>';
+        return;
+      }
+      
+      document.getElementById('logs').innerHTML = logs.map(l => {
+        const time = l.timestamp ? l.timestamp.replace('T', ' ').substring(0, 19) : '';
+        return '<div class="log-entry ' + l.level + '">' +
+          '<span class="log-time">' + time + '</span>' +
+          '<span class="log-service">' + (l.service || 'system') + '</span>' +
+          '<span class="log-level ' + l.level + '">' + l.level + '</span>' +
+          '<span class="log-message">' + (l.message || l.details || '') + '</span>' +
+        '</div>';
+      }).join('');
+    }
+    
+    function filterLogs(level) {
+      currentFilter = level;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      renderLogs();
+    }
+    
+    loadLogs();
+    setInterval(loadLogs, 10000);
+  </script>
+</body>
+</html>

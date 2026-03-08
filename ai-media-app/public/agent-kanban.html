@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🤖 Agent Task Board</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0f 100%); color: #fff; min-height: 100vh; padding: 15px; }
+    h1 { text-align: center; margin-bottom: 5px; font-size: 1.8rem; }
+    h1 span { color: #6366f1; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 15px; font-size: 0.8rem; }
+    .subtitle a { color: #6366f1; text-decoration: none; }
+    .instructions { text-align: center; color: #888; margin-bottom: 15px; font-size: 0.8rem; }
+    .instructions span { color: #6366f1; }
+    
+    .debug-panel { background: #1a1a25; padding: 10px; margin-bottom: 15px; border-radius: 8px; font-size: 0.75rem; }
+    .debug-panel button { background: #333; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; margin-right: 5px; }
+    
+    .agents-panel { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+    .agent-card { background: #16161f; border-radius: 10px; padding: 8px 14px; display: flex; align-items: center; gap: 6px; border: 2px solid #333; cursor: pointer; transition: all 0.2s; position: relative; }
+    .agent-card:hover { transform: translateY(-3px); border-color: #6366f1; }
+    .agent-card.active { border-color: #22c55e; }
+    .agent-card .emoji { font-size: 1.1rem; }
+    .agent-card .name { font-weight: bold; font-size: 0.8rem; }
+    .agent-card .status { font-size: 0.6rem; padding: 2px 5px; border-radius: 6px; background: #333; }
+    .agent-card.active .status { background: #22c55e; }
+    
+    .Agent-tooltip { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #1a1a25; border: 1px solid #444; border-radius: 8px; padding: 10px; width: 220px; z-index: 100; margin-bottom: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    .agent-card:hover .Agent-tooltip { display: block; }
+    .tooltip-title { font-weight: bold; margin-bottom: 4px; color: #6366f1; font-size: 0.8rem; }
+    .tooltip-desc { font-size: 0.7rem; color: #aaa; margin-bottom: 4px; }
+    .tooltip-label { font-size: 0.65rem; color: #666; }
+    .tooltip-topics { font-size: 0.65rem; color: #f59e0b; }
+    
+    .add-btn { background: #6366f1; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; cursor: pointer; display: block; margin: 0 auto 15px; }
+    .add-btn:hover { background: #4f46e5; }
+    
+    .proposals-alert { 
+      background: linear-gradient(135deg, #f59e0b20, #ef444420); 
+      border: 2px solid #f59e0b; 
+      border-radius: 12px; 
+      padding: 15px; 
+      margin-bottom: 15px; 
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .proposals-alert span { font-size: 1.2rem; }
+    .proposals-alert a { color: #f59e0b; font-weight: bold; }
+    
+    .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 1600px; margin: 0 auto; }
+    .column { background: #16161f; border-radius: 12px; padding: 10px; min-height: 250px; }
+    .column-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid; }
+    .column h2 { font-size: 0.8rem; }
+    .column.backlog .column-header { border-color: #475569; }
+    .column.todo .column-header { border-color: #6366f1; }
+    .column.inprogress .column-header { border-color: #f59e0b; }
+    .column.review .column-header { border-color: #8b5cf6; }
+    .column.done .column-header { border-color: #22c55e; }
+    .count { background: #333; padding: 2px 7px; border-radius: 10px; font-size: 0.65rem; }
+    
+    .task { background: #1a1a25; border-radius: 8px; padding: 8px; margin-bottom: 8px; border: 1px solid #333; transition: all 0.2s; }
+    .task:hover { border-color: #6366f1; }
+    .task.proposal-pending { border-color: #f59e0b; border-width: 2px; }
+    .task.info-requested { border-color: #3b82f6; border-width: 2px; }
+    
+    .task-badges { margin-bottom: 5px; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.55rem; font-weight: bold; margin-right: 4px; }
+    .badge-proposal { background: #f59e0b; color: #000; }
+    .badge-info { background: #3b82f6; color: #fff; }
+    .task-agent { display: inline-block; padding: 2px 5px; border-radius: 4px; font-size: 0.6rem; font-weight: bold; margin-bottom: 4px; }
+    .agent-research { background: #3b82f6; }
+    .agent-finance { background: #22c55e; }
+    .agent-frontend { background: #ec4899; }
+    .agent-backend { background: #f59e0b; }
+    .agent-proposer { background: #f59e0b; color: #000; }
+    .task-title { font-weight: 500; margin-bottom: 4px; font-size: 0.8rem; }
+    .result-box { background: #22c55e20; border: 1px solid #22c55e; border-radius: 6px; padding: 6px; margin-bottom: 5px; font-size: 0.7rem; }
+    .result-box strong { color: #22c55e; }
+    .task-desc { color: #888; font-size: 0.7rem; margin-bottom: 5px; }
+    .proposal-box { background: #f59e0b20; border: 1px solid #f59e0b; border-radius: 6px; padding: 6px; margin-bottom: 5px; font-size: 0.7rem; }
+    .proposal-box strong { color: #f59e0b; }
+    .info-box { background: #3b82f620; border: 1px solid #3b82f6; border-radius: 6px; padding: 6px; margin-bottom: 5px; font-size: 0.7rem; }
+    .info-box strong { color: #3b82f6; }
+    
+    .task-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.6rem; color: #666; }
+    .task-actions { display: flex; gap: 3px; margin-top: 5px; flex-wrap: wrap; }
+    .action-btn { padding: 3px 6px; font-size: 0.55rem; border: none; border-radius: 3px; cursor: pointer; background: #333; color: #fff; }
+    .action-btn:hover { background: #6366f1; }
+    .action-btn.edit { background: #3b82f6; }
+    .action-btn.propose { background: #f59e0b; color: #000; }
+    .action-btn.info { background: #3b82f6; }
+    .action-btn.accept { background: #22c55e; }
+    .action-btn.reject { background: #ef4444; }
+    .action-btn.delete { background: #ef4444; }
+    .priority-high { border-left: 3px solid #ef4444; }
+    .priority-medium { border-left: 3px solid #f59e0b; }
+    .priority-low { border-left: 3px solid #22c55e; }
+    
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 1000; }
+    .modal.active { display: flex; }
+    .modal-content { background: #16161f; padding: 18px; border-radius: 14px; width: 420px; max-width: 90%; max-height: 90vh; overflow-y: auto; }
+    .modal h3 { margin-bottom: 14px; color: #fff; font-size: 1rem; }
+    .form-group { margin-bottom: 8px; }
+    .form-group label { display: block; margin-bottom: 3px; color: #888; font-size: 0.75rem; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; background: #1a1a25; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 0.8rem; }
+    .btn-group { display: flex; gap: 6px; margin-top: 12px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8rem; }
+    .btn-primary { background: #6366f1; color: #fff; flex: 1; }
+    .btn-secondary { background: #333; color: #fff; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-success { background: #22c55e; color: #fff; }
+    .btn-warning { background: #f59e0b; color: #000; }
+    .btn-primary:hover { background: #4f46e5; }
+    
+    @media (max-width: 1200px) { .board { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 800px) { .board { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <h1>🤖 <span>Agent Task Board</span></h1>
+  <p class="subtitle"><a href="/agent-analytics.html">📊 Analytics</a></p>
+  <p class="instructions">💡 <span>Click botones</span> para mover/editar/proponer</p>
+  
+  <div class="debug-panel">
+    <button onclick="forceRefresh()">🔄 Refresh</button>
+    <span id="debug-status">Listo</span>
+  </div>
+  
+  <div class="proposals-alert" id="proposalsAlert" style="display:none;">
+    <span>⚠️</span>
+    <div>
+      <strong>Tienes propuestas pendientes</strong><br>
+      <a href="#" onclick="filterProposals()">Ver todas →</a>
+    </div>
+  </div>
+  
+  <div class="agents-panel" id="agentsPanel"></div>
+  <button class="add-btn" onclick="openTaskModal()">➕ Nueva Tarea</button>
+  
+  <div class="board">
+    <div class="column backlog"><div class="column-header"><h2>📦 Backlog</h2><span class="count" id="count-backlog">0</span></div><div id="backlog-tasks"></div></div>
+    <div class="column todo"><div class="column-header"><h2>📋 Por Hacer</h2><span class="count" id="count-todo">0</span></div><div id="todo-tasks"></div></div>
+    <div class="column inprogress"><div class="column-header"><h2>🔥 Progreso</h2><span class="count" id="count-inprogress">0</span></div><div id="inprogress-tasks"></div></div>
+    <div class="column review"><div class="column-header"><h2>👀 Revisión</h2><span class="count" id="count-review">0</span></div><div id="review-tasks"></div></div>
+    <div class="column done"><div class="column-header"><h2>✅ Done</h2><span class="count" id="count-done">0</span></div><div id="done-tasks"></div></div>
+  </div>
+  
+  <!-- Task Modal -->
+  <div class="modal" id="taskModal">
+    <div class="modal-content">
+      <h3 id="taskModalTitle">➕ Nueva Tarea</h3>
+      <input type="hidden" id="taskId">
+      <div class="form-group"><label>Título</label><input type="text" id="taskTitle"></div>
+      <div class="form-group"><label>Descripción Original</label><textarea id="taskDesc" rows="3"></textarea></div>
+      <div class="form-group"><label>Agente</label><select id="taskAgent"><option value="research">📚 Research</option><option value="finance">📈 Finance</option><option value="frontend">🎨 Frontend</option><option value="backend">⚙️ Backend</option><option value="proposer">💡 Proposer</option><option value="general">🔧 General</option></select></div>
+      <div class="form-group"><label>Prioridad</label><select id="taskPriority"><option value="low">🟢 Baja</option><option value="medium" selected>🟡 Media</option><option value="high">🔴 Alta</option></select></div>
+      <div class="form-group"><label>Estado</label><select id="taskStatus"><option value="backlog">📦 Backlog</option><option value="todo">📋 Por Hacer</option><option value="inprogress">🔥 Progreso</option><option value="review">👀 Revisión</option><option value="done">✅ Done</option></select></div>
+      <div class="btn-group"><button class="btn btn-primary" onclick="saveTask()">Guardar</button><button class="btn btn-secondary" onclick="closeTaskModal()">Cancelar</button><button class="btn btn-danger" id="deleteTaskBtn" onclick="deleteTask()" style="display:none;">Eliminar</button></div>
+    </div>
+  </div>
+  
+  <!-- Proposal Modal -->
+  <div class="modal" id="proposalModal">
+    <div class="modal-content">
+      <h3>💡 Nueva Propuesta</h3>
+      <input type="hidden" id="proposalTaskId">
+      <div class="form-group"><label>Descripción Original</label><textarea id="originalDesc" rows="2" readonly style="opacity:0.6"></textarea></div>
+      <div class="form-group"><label>Tu Propuesta / Mejora</label><textarea id="proposalText" rows="4" placeholder="Describe tu propuesta o mejora..."></textarea></div>
+      <div class="btn-group"><button class="btn btn-warning" onclick="submitProposal()">Enviar Propuesta</button><button class="btn btn-secondary" onclick="closeProposalModal()">Cancelar</button></div>
+    </div>
+  </div>
+  
+  <!-- Info Request Modal -->
+  <div class="modal" id="infoModal">
+    <div class="modal-content">
+      <h3>❓ Solicitar Información</h3>
+      <input type="hidden" id="infoTaskId">
+      <div class="form-group"><label>Pregunta</label><textarea id="infoQuestion" rows="3" placeholder="¿Qué información necesitas?"></textarea></div>
+      <div class="btn-group"><button class="btn btn-primary" onclick="submitInfoRequest()">Solicitar</button><button class="btn btn-secondary" onclick="closeInfoModal()">Cancelar</button></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://212.227.107.120:3001';
+    let allTasks = [];
+    let showProposalsOnly = false;
+    
+    async function loadAgentsConfig() {
+      try {
+        const res = await fetch(API_URL + '/api/agents/config');
+        const agents = await res.json();
+        renderAgentsPanel(agents);
+      } catch(e) { console.error('Agents error:', e); }
+    }
+    
+    function renderAgentsPanel(agents) {
+      document.getElementById('agentsPanel').innerHTML = agents.map(a => 
+        '<div class="agent-card ' + (a.active ? 'active' : '') + '"><span class="emoji">' + a.emoji + '</span><span class="name">' + a.name + '</span><span class="status">●</span><div class="Agent-tooltip"><div class="tooltip-title">' + a.emoji + ' ' + a.name + '</div><div class="tooltip-desc">' + a.description + '</div><div class="tooltip-label">Objetivos:</div><div class="tooltip-desc">' + a.objectives + '</div><div class="tooltip-label">Temas:</div><div class="tooltip-topics">' + a.topics + '</div></div></div>'
+      ).join('');
+    }
+    
+    async function loadTasks() {
+      try {
+        const res = await fetch(API_URL + '/api/tasks');
+        allTasks = await res.json();
+        
+        // Check for pending proposals
+        const proposals = allTasks.filter(t => t.proposal_status === 'pending');
+        if (proposals.length > 0) {
+          document.getElementById('proposalsAlert').style.display = 'flex';
+          document.getElementById('proposalsAlert').querySelector('strong').textContent = `Tienes ${proposals.length} propuesta(s) pendiente(s)`;
+        } else {
+          document.getElementById('proposalsAlert').style.display = 'none';
+        }
+        
+        renderTasks(allTasks);
+      } catch(e) { console.error('Load error:', e); }
+    }
+    
+    function renderTasks(tasks) {
+      const cols = { backlog: [], todo: [], inprogress: [], review: [], done: [] };
+      
+      tasks.forEach(t => {
+        if (showProposalsOnly && t.proposal_status !== 'pending' && t.info_requested !== 1) return;
+        if (t.status === 'backlog' || t.status === 'proposal') cols.backlog.push(t);
+        else if (cols[t.status]) cols[t.status].push(t);
+      });
+      
+      Object.keys(cols).forEach(c => {
+        document.getElementById('count-' + c).textContent = cols[c].length;
+        document.getElementById(c + '-tasks').innerHTML = cols[c].map(t => renderTask(t, c)).join('');
+      });
+    }
+    
+    function renderTask(t, col) {
+      const agentClass = 'agent-' + t.agent;
+      const priorityClass = 'priority-' + t.priority;
+      const emojis = { research: '📚', finance: '📈', frontend: '🎨', backend: '⚙️', proposer: '💡', general: '🔧' };
+      
+      let badges = '';
+      if (t.proposal_status === 'pending') badges += '<span class="badge badge-proposal">💡 PROPPUESTA</span>';
+      if (t.info_requested === 1) badges += '<span class="badge badge-info">❓ INFO</span>';
+      
+      let extraBox = '';
+      if (t.result_text) extraBox += '<div class="result-box"><strong>✅ Resultado:</strong><br>' + t.result_text + '</div>';
+      if (t.comments) extraBox += '<div class="result-box" style="background:#f0fdf4;border-color:#22c55e"><strong>📝 Comentarios:</strong><br>' + t.comments + '</div>';
+      if (t.proposal_status === 'pending') {
+        extraBox += '<div class="proposal-box"><strong>💡 Propuesta de ' + (t.proposal_agent || 'agente') + ':</strong><br>' + (t.proposal_text || '') + '</div>';
+      }
+      if (t.info_requested === 1) {
+        extraBox += '<div class="info-box"><strong>❓ Pregunta:</strong><br>' + (t.info_question || '') + '</div>';
+      }
+      
+      let moveBtn = '', actionBtns = '';
+      
+      if (col === 'backlog') {
+        moveBtn = '<button class="action-btn" onclick="moveTask(' + t.id + ',\'todo\')">→</button>';
+        if (t.proposal_status === 'pending') {
+          actionBtns += '<button class="action-btn accept" onclick="acceptProposal(' + t.id + ')">✓ Aceptar</button>';
+          actionBtns += '<button class="action-btn reject" onclick="rejectProposal(' + t.id + ')">✕</button>';
+        }
+        if (t.info_requested === 1) {
+          actionBtns += '<button class="action-btn info" onclick="answerInfo(' + t.id + ')">💬 Responder</button>';
+        }
+      } else if (col === 'todo') {
+        moveBtn = '<button class="action-btn" onclick="moveTask(' + t.id + ',\'inprogress\')">→</button>';
+        actionBtns += '<button class="action-btn propose" onclick="openProposalModal(' + t.id + ')">💡 Proponer</button>';
+        actionBtns += '<button class="action-btn info" onclick="openInfoModal(' + t.id + ')">❓ Info</button>';
+      } else if (col === 'inprogress') {
+        moveBtn = '<button class="action-btn" onclick="moveTask(' + t.id + ',\'review\')">→</button>';
+        actionBtns += '<button class="action-btn propose" onclick="openProposalModal(' + t.id + ')">💡 Proponer</button>';
+      } else if (col === 'review') {
+        moveBtn = '<button class="action-btn" onclick="moveTask(' + t.id + ',\'done\')">✓</button>';
+        actionBtns += '<button class="action-btn" onclick="openResultModal(' + t.id + ')">📝 Resultado</button>';
+      } else if (col === 'done') {
+        actionBtns += '<button class="action-btn" onclick="openDetailModal(' + t.id + ')">👁️ Ver</button>';
+      }
+      
+      return '<div class="task ' + priorityClass + (t.proposal_status === 'pending' ? ' proposal-pending' : '') + (t.info_requested === 1 ? ' info-requested' : '') + '">' +
+        '<div class="task-badges">' + badges + '</div>' +
+        '<span class="task-agent ' + agentClass + '">' + (emojis[t.agent]||'🤖') + ' ' + t.agent + '</span>' +
+        extraBox +
+        '<div class="task-title">' + t.title + '</div>' +
+        '<div class="task-desc">' + (t.description||'') + '</div>' +
+        '<div class="task-meta"><span>' + (t.created_at ? t.created_at.split('T')[0] : '') + '</span><span>' + t.priority + '</span></div>' +
+        '<div class="task-actions"><button class="action-btn edit" onclick="editTask(' + t.id + ')">✏️</button>' + moveBtn + actionBtns + '</div></div>';
+    }
+    
+    async function moveTask(id, status) {
+      await fetch(API_URL + '/api/tasks/' + id, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status }) });
+      loadTasks();
+    }
+    
+    async function editTask(id) {
+      const t = allTasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('taskId').value = t.id;
+      document.getElementById('taskModalTitle').textContent = '✏️ Editar';
+      document.getElementById('taskTitle').value = t.title || '';
+      document.getElementById('taskDesc').value = t.description || '';
+      document.getElementById('taskAgent').value = t.agent || 'general';
+      document.getElementById('taskPriority').value = t.priority || 'medium';
+      document.getElementById('taskStatus').value = t.status || 'backlog';
+      document.getElementById('deleteTaskBtn').style.display = 'block';
+      document.getElementById('taskModal').classList.add('active');
+    }
+    
+    function openTaskModal() {
+      document.getElementById('taskId').value = '';
+      document.getElementById('taskModalTitle').textContent = '➕ Nueva Tarea';
+      document.getElementById('taskTitle').value = '';
+      document.getElementById('taskDesc').value = '';
+      document.getElementById('taskAgent').value = 'general';
+      document.getElementById('taskPriority').value = 'medium';
+      document.getElementById('taskStatus').value = 'backlog';
+      document.getElementById('deleteTaskBtn').style.display = 'none';
+      document.getElementById('taskModal').classList.add('active');
+    }
+    
+    function closeTaskModal() { document.getElementById('taskModal').classList.remove('active'); }
+    
+    async function saveTask() {
+      const id = document.getElementById('taskId').value;
+      const task = { title: document.getElementById('taskTitle').value, description: document.getElementById('taskDesc').value, agent: document.getElementById('taskAgent').value, priority: document.getElementById('taskPriority').value, status: document.getElementById('taskStatus').value };
+      if (!task.title) { alert('Título requerido'); return; }
+      if (id) await fetch(API_URL + '/api/tasks/' + id, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(task) });
+      else await fetch(API_URL + '/api/tasks', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(task) });
+      closeTaskModal();
+      loadTasks();
+    }
+    
+    async function deleteTask() {
+      const id = document.getElementById('taskId').value;
+      if (id && confirm('¿Eliminar?')) {
+        await fetch(API_URL + '/api/tasks/' + id, { method: 'DELETE' });
+        closeTaskModal();
+        loadTasks();
+      }
+    }
+    
+    // Proposals
+    function openProposalModal(id) {
+      const t = allTasks.find(x => x.id === id);
+      document.getElementById('proposalTaskId').value = id;
+      document.getElementById('originalDesc').value = t.description || '';
+      document.getElementById('proposalText').value = '';
+      document.getElementById('proposalModal').classList.add('active');
+    }
+    
+    function closeProposalModal() { document.getElementById('proposalModal').classList.remove('active'); }
+    
+    async function submitProposal() {
+      const id = document.getElementById('proposalTaskId').value;
+      const text = document.getElementById('proposalText').value;
+      if (!text) { alert('Escribe una propuesta'); return; }
+      
+      await fetch(API_URL + '/api/tasks/' + id + '/propose', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ proposal_text: text, agent: 'current_user' })
+      });
+      
+      // Move to backlog for review
+      await fetch(API_URL + '/api/tasks/' + id, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ status: 'backlog' })
+      });
+      
+      closeProposalModal();
+      loadTasks();
+    }
+    
+    async function acceptProposal(id) {
+      if (!confirm('¿Aceptar esta propuesta?')) return;
+      await fetch(API_URL + '/api/tasks/' + id + '/accept-proposal', { method: 'POST' });
+      loadTasks();
+    }
+    
+    async function rejectProposal(id) {
+      if (!confirm('¿Rechazar esta propuesta?')) return;
+      await fetch(API_URL + '/api/tasks/' + id + '/reject-proposal', { method: 'POST' });
+      loadTasks();
+    }
+    
+    // Info requests
+    function openInfoModal(id) {
+      document.getElementById('infoTaskId').value = id;
+      document.getElementById('infoQuestion').value = '';
+      document.getElementById('infoModal').classList.add('active');
+    }
+    
+    function closeInfoModal() { document.getElementById('infoModal').classList.remove('active'); }
+    
+    async function submitInfoRequest() {
+      const id = document.getElementById('infoTaskId').value;
+      const question = document.getElementById('infoQuestion').value;
+      if (!question) { alert('Escribe una pregunta'); return; }
+      
+      await fetch(API_URL + '/api/tasks/' + id + '/request-info', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ question, agent: 'current_user' })
+      });
+      
+      closeInfoModal();
+      loadTasks();
+    }
+    
+    async function answerInfo(id) {
+      const t = allTasks.find(x => x.id === id);
+      const answer = prompt('Pregunta: ' + (t.info_question || '') + '\n\nEscribe tu respuesta:');
+      if (answer) {
+        await fetch(API_URL + '/api/tasks/' + id + '/answer-info', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ answer })
+        });
+        loadTasks();
+      }
+    }
+    
+    function filterProposals() {
+      showProposalsOnly = !showProposalsOnly;
+      renderTasks(allTasks);
+    }
+    
+    function forceRefresh() { loadTasks(); loadAgentsConfig(); }
+    
+    loadAgentsConfig();
+    loadTasks();
+    setInterval(loadTasks, 15000);
+  </script>
+</body>
+</html>
+
+  <!-- Result Modal -->
+  <div class="modal" id="resultModal">
+    <div class="modal-content">
+      <h3>📝 Resultado de la Tarea</h3>
+      <input type="hidden" id="resultTaskId">
+      <div class="form-group"><label>Descripción Original</label><textarea id="resultOriginal" rows="2" readonly style="opacity:0.6"></textarea></div>
+      <div class="form-group"><label>Resultado / Notas</label><textarea id="resultText" rows="4" placeholder="¿Qué se ha hecho? ¿Está completo? ¿Falta algo?"></textarea></div>
+      <div class="btn-group"><button class="btn btn-success" onclick="saveResult()">Guardar Resultado</button><button class="btn btn-secondary" onclick="closeResultModal()">Cancelar</button></div>
+    </div>
+  </div>
+
+  <script>
+    function openResultModal(id) {
+      const t = allTasks.find(x => x.id === id);
+      document.getElementById('resultTaskId').value = id;
+      document.getElementById('resultOriginal').value = t.description || '';
+      document.getElementById('resultText').value = t.result_text || '';
+      document.getElementById('resultModal').classList.add('active');
+    }
+    
+    function closeResultModal() { document.getElementById('resultModal').classList.remove('active'); }
+    
+    async function saveResult() {
+      const id = document.getElementById('resultTaskId').value;
+      const result = document.getElementById('resultText').value;
+      await fetch(API_URL + '/api/tasks/' + id + '/result', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ result_text: result, agent: 'user' })
+      });
+      closeResultModal();
+      loadTasks();
+    }
+  </script>
+</body>
+</html>
+
+  <!-- Task Detail Modal -->
+  <div class="modal" id="detailModal">
+    <div class="modal-content" style="max-width:500px;">
+      <h3>📋 Detalle de Tarea</h3>
+      <div id="detailContent"></div>
+      <div class="btn-group"><button class="btn btn-secondary" onclick="closeDetailModal()">Cerrar</button></div>
+    </div>
+  </div>
+
+  <script>
+    function openDetailModal(id) {
+      const t = allTasks.find(x => x.id === id);
+      if (!t) return;
+      
+      const emojis = { research: '📚', finance: '📈', frontend: '🎨', backend: '⚙️', proposer: '💡', general: '🔧' };
+      const emoji = emojis[t.agent] || '🤖';
+      
+      let html = '<div style="background:#1a1a25;padding:15px;border-radius:10px;margin-bottom:15px;">';
+      html += '<div style="margin-bottom:10px;"><span class="task-agent agent-' + t.agent + '">' + emoji + ' ' + t.agent + '</span></div>';
+      html += '<h4 style="margin-bottom:10px;color:#fff;">' + t.title + '</h4>';
+      html += '<p style="color:#888;font-size:0.85rem;margin-bottom:10px;">' + (t.description || 'Sin descripción') + '</p>';
+      
+      // Metadata
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px;font-size:0.8rem;">';
+      html += '<div><span style="color:#666;">Creada:</span> <span style="color:#aaa;">' + (t.created_at ? t.created_at.replace('T', ' ').substring(0,19) : '-') + '</span></div>';
+      html += '<div><span style="color:#666;">Estado:</span> <span style="color:#22c55e;">' + t.status + '</span></div>';
+      html += '<div><span style="color:#666;">Prioridad:</span> <span style="color:' + (t.priority==='high'?'#ef4444':t.priority==='medium'?'#f59e0b':'#22c55e') + ';">' + t.priority + '</span></div>';
+      html += '<div><span style="color:#666;">Agente:</span> <span style="color:#aaa;">' + t.agent + '</span></div>';
+      
+      if (t.completed_at) {
+        html += '<div><span style="color:#666;">Completada:</span> <span style="color:#22c55e;">' + t.completed_at.replace('T', ' ').substring(0,19) + '</span></div>';
+      }
+      if (t.result_text) {
+        html += '<div style="grid-column:span 2;margin-top:10px;padding:10px;background:#22c55e20;border:1px solid #22c55e;border-radius:8px;">';
+        html += '<strong style="color:#22c55e;">✅ Resultado:</strong><p style="color:#ccc;margin-top:5px;font-size:0.85rem;">' + t.result_text + '</p></div>';
+      }
+      if (t.completed_notes) {
+        html += '<div style="grid-column:span 2;margin-top:10px;padding:10px;background:#3b82f620;border:1px solid #3b82f6;border-radius:8px;">';
+        html += '<strong style="color:#3b82f6;">📝 Notas:</strong><p style="color:#ccc;margin-top:5px;font-size:0.85rem;">' + t.completed_notes + '</p></div>';
+      }
+      
+      html += '</div></div>';
+      
+      document.getElementById('detailContent').innerHTML = html;
+      document.getElementById('detailModal').classList.add('active');
+    }
+    
+    function closeDetailModal() { document.getElementById('detailModal').classList.remove('active'); }
+  </script>

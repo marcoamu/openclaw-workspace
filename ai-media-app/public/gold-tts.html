@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔊 Predicción del Oro</title>
+  <style>
+    body { 
+      font-family: 'Inter', sans-serif; 
+      background: linear-gradient(135deg, #1a1a2e, #0a0a0f); 
+      color: #fff; 
+      min-height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      padding: 20px; 
+    }
+    .card { 
+      background: #16161f; 
+      border: 2px solid #fbbf24; 
+      border-radius: 20px; 
+      padding: 40px; 
+      text-align: center; 
+      max-width: 500px; 
+    }
+    h1 { color: #fbbf24; margin-bottom: 20px; }
+    .gold { color: #fbbf24; font-weight: bold; }
+    .btn { 
+      background: linear-gradient(135deg, #fbbf24, #f59e0b); 
+      color: #000;
+      border: none; 
+      padding: 20px 40px; 
+      border-radius: 15px; 
+      font-size: 1.2rem; 
+      cursor: pointer; 
+      margin: 10px; 
+      font-weight: bold;
+    }
+    .btn:hover { transform: scale(1.05); }
+    .status { margin-top: 20px; color: #888; }
+    .playing { color: #22c55e; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🥇 Predicción del Oro</h1>
+    <p style="color:#aaa;margin-bottom:20px;">Haz click para escuchar el análisis</p>
+    
+    <button class="btn" onclick="playAudio()">🔊 Reproducir</button>
+    
+    <p id="status" class="status"></p>
+  </div>
+
+  <!-- Audio element -->
+  <audio id="audioPlayer" style="display:none;"></audio>
+
+  <script>
+    // Using Google Translate TTS (free, no API key)
+    const text = "Gold price prediction. Gold is showing bullish momentum. Current price around 2920 dollars. Support level at 2850 dollars. Resistance at 3000 dollars. Buy on dips. This is not financial advice.";
+    
+    function playAudio() {
+      const status = document.getElementById('status');
+      const audio = document.getElementById('audioPlayer');
+      
+      status.textContent = '🔊 Generando audio...';
+      
+      // Create audio from Google Translate TTS
+      const audioSrc = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=en-us&client=tw-ob&ttsspeed=0.9`;
+      
+      audio.src = audioSrc;
+      
+      audio.onloadeddata = () => {
+        status.textContent = '🔊 Reproduciendo...';
+        audio.play();
+      };
+      
+      audio.onended = () => {
+        status.textContent = '✅ Completado';
+      };
+      
+      audio.onerror = (e) => {
+        // Fallback to browser TTS
+        status.textContent = '🔄 Usando voz del navegador...';
+        speakBrowser();
+      };
+    }
+    
+    function speakBrowser() {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      speechSynthesis.speak(utterance);
+      
+      document.getElementById('status').textContent = '🔊 Reproduciendo (navegador)';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DB Schema - Research Database</title>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; padding: 40px; }
+    h1 { color: #6366f1; margin-bottom: 30px; }
+    h2 { color: #8b5cf6; margin-top: 40px; }
+    .table { background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 20px; margin: 20px 0; max-width: 600px; }
+    .table-name { font-size: 1.2rem; font-weight: bold; color: #6366f1; margin-bottom: 15px; }
+    .field { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2a2a3a; }
+    .field:last-child { border: none; }
+    .field-name { font-family: monospace; color: #22c55e; }
+    .field-type { color: #888; font-size: 0.9rem; }
+    .pk { color: #fbbf24; }
+    .fk { color: #3b82f6; }
+    .notnull { color: #ef4444; }
+    .diagram { display: flex; gap: 20px; flex-wrap: wrap; margin: 30px 0; }
+    .box { background: #16161f; border: 2px solid #6366f1; border-radius: 12px; padding: 20px; min-width: 200px; text-align: center; }
+    .arrow { color: #6366f1; font-size: 2rem; align-self: center; }
+  </style>
+</head>
+<body>
+  <h1>📊 Research Database - Esquema</h1>
+  
+  <h2>📋 RESEARCH (961 registros)</h2>
+  <div class="table">
+    <div class="table-name">research</div>
+    <div class="field"><span class="field-name pk">id</span><span class="field-type">INTEGER PK</span></div>
+    <div class="field"><span class="field-name">fecha</span><span class="field-type notnull">TEXT *</span></div>
+    <div class="field"><span class="field-name">fuente</span><span class="field-type notnull">TEXT *</span></div>
+    <div class="field"><span class="field-name">titulo</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">contenido</span><span class="field-type notnull">TEXT *</span></div>
+    <div class="field"><span class="field-name">tags</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">resumen</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">created_at</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name fk">topic_id</span><span class="field-type">INTEGER FK</span></div>
+    <div class="field"><span class="field-name">source_type</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">video_id</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">channel_name</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">url</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">relevance</span><span class="field-type">INTEGER</span></div>
+  </div>
+  
+  <div class="diagram">
+    <div class="box">
+      <div style="color:#6366f1;font-weight:bold;">RESEARCH</div>
+      <div style="color:#888;font-size:0.9rem;margin-top:10px;">961 rows</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <div style="color:#6366f1;font-weight:bold;">TOPICS</div>
+      <div style="color:#888;font-size:0.9rem;margin-top:10px;">5 rows</div>
+    </div>
+    <div class="box">
+      <div style="color:#6366f1;font-weight:bold;">SOURCES</div>
+      <div style="color:#888;font-size:0.9rem;margin-top:10px;">12 rows</div>
+    </div>
+  </div>
+  
+  <h2>📂 TOPICS</h2>
+  <div class="table">
+    <div class="table-name">topics</div>
+    <div class="field"><span class="field-name pk">id</span><span class="field-type">INTEGER PK</span></div>
+    <div class="field"><span class="field-name">name</span><span class="field-type notnull">TEXT *</span></div>
+    <div class="field"><span class="field-name">description</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">active</span><span class="field-type">INTEGER</span></div>
+  </div>
+  
+  <h2>📡 SOURCES</h2>
+  <div class="table">
+    <div class="table-name">sources</div>
+    <div class="field"><span class="field-name pk">id</span><span class="field-type">INTEGER PK</span></div>
+    <div class="field"><span class="field-name">type</span><span class="field-type notnull">TEXT *</span></div>
+    <div class="field"><span class="field-name">name</span><span class="field-type notnull">TEXT *</span></div>
+    <div class="field"><span class="field-name">channel_id</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name">url</span><span class="field-type">TEXT</span></div>
+    <div class="field"><span class="field-name fk">topic_id</span><span class="field-type">INTEGER FK</span></div>
+  </div>
+  
+  <h2>📊 Índices</h2>
+  <ul style="color:#888;line-height:2;">
+    <li>idx_fecha - Búsqueda por fecha</li>
+    <li>idx_fuente - Búsqueda por fuente</li>
+  </ul>
+</body>
+</html>

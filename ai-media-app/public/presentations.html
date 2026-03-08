@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🎨 Presentaciones</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', system-ui, sans-serif; 
+      background: #0f172a;
+      color: white;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    h1 { font-size: 1.8rem; background: linear-gradient(90deg, #ec4899, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #334155;
+      transition: all 0.3s;
+    }
+    .card:hover { border-color: #8b5cf6; transform: translateY(-5px); }
+    .card h3 { font-size: 1.1rem; margin-bottom: 10px; color: #38bdf8; }
+    .card p { color: #64748b; font-size: 0.85rem; }
+    .btn {
+      background: #334155;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 10px;
+      margin-right: 5px;
+    }
+    .btn:hover { background: #8b5cf6; }
+    .btn-primary { background: #ec4899; }
+    .btn-primary:hover { background: #db2777; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🎨 Presentaciones Creadas</h1>
+    <a href="/" class="back-btn">🏠 Inicio</a>
+  </div>
+  <div class="grid" id="presentations">
+    <p>Cargando...</p>
+  </div>
+  <script>
+    // Presentations list - manually configured
+    const presentations = [
+      { name: 'openclaw-demo.html', title: 'Cualidades de OpenClaw (Demo)', date: '2026-03-08' },
+      { name: 'cualidades-de-openclaw-1772932440748.html', title: 'OpenClaw v1', date: '2026-03-08' },
+      { name: 'iran-cronologia.html', title: 'Cronología Iran-Israel', date: '2026-03-02' },
+      { name: 'test-presentation-1772931600604.html', title: 'Test Presentation', date: '2026-03-08' },
+      { name: 'introducci-n-a-ai-agents-1772931915715.html', title: 'Introducción a AI Agents', date: '2026-03-08' }
+    ];
+    
+    const container = document.getElementById('presentations');
+    container.innerHTML = presentations.map(p => `
+      <div class="card">
+        <h3>${p.title}</h3>
+        <p>${p.date}</p>
+        <a href="/presentations/${p.name}" target="_blank" class="btn btn-primary">👁️ Ver</a>
+        <a href="/presentations/${p.name}" download class="btn">📥 Descargar</a>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 Recursos del Sistema</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', system-ui, sans-serif; 
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #fff;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    h1 { font-size: 1.8rem; }
+    .back-btn {
+      background: #3b82f6;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .back-btn:hover { background: #2563eb; }
+    
+    .refresh-btn {
+      background: #22c55e;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 1rem;
+    }
+    .refresh-btn:hover { background: #16a34a; }
+    .refresh-btn:disabled { background: #6b7280; cursor: not-allowed; }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .card {
+      background: rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+    
+    .card h2 {
+      font-size: 1.1rem;
+      color: #94a3b8;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .big-number {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    
+    .sub-text {
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+    
+    /* Progress bars */
+    .progress-container {
+      margin-top: 16px;
+    }
+    .progress-bar {
+      height: 24px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 12px;
+      transition: width 0.5s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .progress-low { background: linear-gradient(90deg, #22c55e, #16a34a); }
+    .progress-medium { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .progress-high { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    
+    /* CPU Chart */
+    .cpu-chart {
+      display: flex;
+      gap: 4px;
+      height: 60px;
+      align-items: flex-end;
+      margin-top: 16px;
+    }
+    .cpu-bar {
+      flex: 1;
+      background: #3b82f6;
+      border-radius: 4px 4px 0 0;
+      min-height: 4px;
+      transition: height 0.3s ease;
+    }
+    
+    /* Memory bars */
+    .mem-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .mem-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mem-label {
+      width: 80px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .mem-bar-container {
+      flex: 1;
+      height: 16px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .mem-bar-fill {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.5s ease;
+    }
+    .mem-value {
+      width: 100px;
+      text-align: right;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    
+    /* Disk usage */
+    .disk-items {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .disk-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .disk-icon { font-size: 1.5rem; }
+    .disk-info { flex: 1; }
+    .disk-name { font-size: 0.9rem; margin-bottom: 4px; }
+    .disk-bar-container {
+      height: 12px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .disk-bar-fill {
+      height: 100%;
+      border-radius: 6px;
+    }
+    .disk-size { font-size: 0.85rem; color: #94a3b8; }
+    
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .stat-item {
+      background: rgba(255,255,255,0.05);
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .stat-value { font-size: 1.5rem; font-weight: bold; }
+    .stat-label { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
+    
+    .last-update {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.85rem;
+      margin-top: 20px;
+    }
+    
+    .loading {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  </style>
+<script src="/i18n.js"></script>
+</head>
+<body>
+  <div class="header">
+    <h1>📊 Recursos del Sistema</h1>
+    <div>
+      <button class="refresh-btn" onclick="loadStats()" id="refreshBtn">🔄 <span data-i18n="Refresh">Actualizar</span></button>
+      <button class="refresh-btn" style="background:#8b5cf6" onclick="toggleLang()">🌐 <span id="langBtn">ES</span></button>
+      <a href="/" class="back-btn" style="margin-left: 10px;">🏠 Inicio</a>
+    </div>
+  </div>
+  
+  <div class="grid">
+    <!-- CPU Card -->
+    <div class="card">
+      <h2>🖥️ CPU</h2>
+      <div class="big-number" id="cpuPercent">--%</div>
+      <div class="sub-text" id="cpuCores">-- cores</div>
+      <div class="cpu-chart" id="cpuChart"></div>
+    </div>
+    
+    <!-- Memory Card -->
+    <div class="card">
+      <h2>🧠 Memoria RAM</h2>
+      <div class="big-number" id="memPercent">--%</div>
+      <div class="sub-text" id="memUsed">-- / -- GB</div>
+      <div class="mem-bars">
+        <div class="mem-row">
+          <span class="mem-label">Usada</span>
+          <div class="mem-bar-container">
+            <div class="mem-bar-fill progress-low" id="memBar" style="width: 0%"></div>
+          </div>
+          <span class="mem-value" id="memDetails">-- / -- GB</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Disk Card -->
+    <div class="card">
+      <h2>💾 Disco</h2>
+      <div class="big-number" id="diskPercent">--%</div>
+      <div class="sub-text" id="diskUsed">-- / -- GB</div>
+      <div class="disk-items" id="diskItems"></div>
+    </div>
+  </div>
+  
+  <!-- Additional Stats -->
+  <div class="card">
+    <h2>📈 Información Adicional</h2>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-value" id="uptime">--</div>
+        <div class="stat-label">⏱️ Uptime</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="loadAvg">--</div>
+        <div class="stat-label">📊 Load Average</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="processes">--</div>
+        <div class="stat-label">🔢 Procesos</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="temp">--°C</div>
+        <div class="stat-label">🌡️ Temperatura</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="last-update">
+    Última actualización: <span id="lastUpdate">--</span>
+  </div>
+
+  <script>
+    // Store CPU history
+    let cpuHistory = [];
+    const MAX_HISTORY = 30;
+    
+    function getProgressClass(percent) {
+      if (percent < 60) return 'progress-low';
+      if (percent < 85) return 'progress-medium';
+      return 'progress-high';
+    }
+    
+    function formatBytes(bytes) {
+      const gb = bytes / (1024*1024*1024);
+      if (gb >= 1) return gb.toFixed(1) + ' GB';
+      const mb = bytes / (1024*1024);
+      return mb.toFixed(0) + ' MB';
+    }
+    
+    function formatUptime(seconds) {
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      if (days > 0) return `${days}d ${hours}h`;
+      if (hours > 0) return `${hours}h ${mins}m`;
+      return `${mins}m`;
+    }
+    
+    function getProgressColor(percent) {
+      if (percent < 60) return '#22c55e';
+      if (percent < 85) return '#f59e0b';
+      return '#ef4444';
+    }
+    
+    async function loadStats() {
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Cargando...';
+      document.body.classList.add('loading');
+      
+      try {
+        const response = await fetch(window.location.protocol + '//' + window.location.hostname + ':3001' + '/api/system-stats');
+        const data = await response.json();
+        
+        // CPU
+        const cpuPercent = data.cpu.percent || 0;
+        document.getElementById('cpuPercent').textContent = cpuPercent.toFixed(1) + '%';
+        document.getElementById('cpuCores').textContent = (data.cpu.cores || '--') + ' cores';
+        
+        // CPU Chart
+        cpuHistory.push(cpuPercent);
+        if (cpuHistory.length > MAX_HISTORY) cpuHistory.shift();
+        
+        const cpuChart = document.getElementById('cpuChart');
+        cpuChart.innerHTML = cpuHistory.map(c => 
+          `<div class="cpu-bar" style="height: ${Math.max(4, c)}%; background: ${getProgressColor(c)}"></div>`
+        ).join('');
+        
+        // Memory
+        const memTotal = data.memory.total || 1;
+        const memUsed = data.memory.used || 0;
+        const memPercent = (memUsed / memTotal) * 100;
+        
+        document.getElementById('memPercent').textContent = memPercent.toFixed(1) + '%';
+        document.getElementById('memUsed').textContent = formatBytes(memUsed) + ' / ' + formatBytes(memTotal);
+        document.getElementById('memDetails').textContent = formatBytes(memUsed) + ' / ' + formatBytes(memTotal);
+        
+        const memBar = document.getElementById('memBar');
+        memBar.style.width = memPercent + '%';
+        memBar.className = 'mem-bar-fill ' + getProgressClass(memPercent);
+        
+        // Disk
+        const diskTotal = data.disk.total || 1;
+        const diskUsed = data.disk.used || 0;
+        const diskPercent = (diskUsed / diskTotal) * 100;
+        
+        document.getElementById('diskPercent').textContent = diskPercent.toFixed(1) + '%';
+        document.getElementById('diskUsed').textContent = formatBytes(diskUsed) + ' / ' + formatBytes(diskTotal);
+        
+        const diskItems = document.getElementById('diskItems');
+        diskItems.innerHTML = `
+          <div class="disk-item">
+            <span class="disk-icon">💾</span>
+            <div class="disk-info">
+              <div class="disk-name">Raíz (/)</div>
+              <div class="disk-bar-container">
+                <div class="disk-bar-fill" style="width: ${diskPercent}%; background: ${getProgressColor(diskPercent)}"></div>
+              </div>
+            </div>
+            <span class="disk-size">${formatBytes(diskUsed)} / ${formatBytes(diskTotal)}</span>
+          </div>
+        `;
+        
+        // Additional stats
+        document.getElementById('uptime').textContent = formatUptime(data.uptime || 0);
+        document.getElementById('loadAvg').textContent = (data.loadAvg || [0,0,0]).map(n => n.toFixed(1)).join(', ');
+        document.getElementById('processes').textContent = data.processes || '--';
+        document.getElementById('temp').textContent = (data.temp || '--') + '°C';
+        
+        // Last update
+        document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('es-ES');
+        
+      } catch (error) {
+        console.error('Error loading stats:', error);
+        alert('Error al cargar estadísticas');
+      }
+      
+      btn.disabled = false;
+      btn.textContent = '🔄 Actualizar';
+      document.body.classList.remove('loading');
+    }
+    
+    // Load on start
+    loadStats();
+    document.getElementById('langBtn').textContent = getLang().toUpperCase();
+    
+    function toggleLang() {
+      const newLang = getLang() === 'es' ? 'en' : 'es';
+      setLang(newLang);
+      document.getElementById('langBtn').textContent = newLang.toUpperCase();
+      loadStats();
+    }
+    
+    // Auto-refresh every 30 seconds
+    setInterval(loadStats, 30000);
+  </script>
+</body>
+</html>

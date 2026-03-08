@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔊 Predicción del Oro - TTS</title>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #1a1a2e, #0a0a0f); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #16161f; border: 2px solid #6366f1; border-radius: 20px; padding: 40px; text-align: center; max-width: 500px; }
+    h1 { color: #6366f1; margin-bottom: 20px; }
+    .btn { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: none; padding: 20px 40px; border-radius: 15px; font-size: 1.2rem; cursor: pointer; margin: 10px; transition: transform 0.2s; }
+    .btn:hover { transform: scale(1.05); }
+    .btn:active { transform: scale(0.95); }
+    .status { margin-top: 20px; color: #888; }
+    .playing { color: #22c55e; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .text { background: #1a1a25; border: 1px solid #333; border-radius: 10px; padding: 15px; margin: 20px 0; color: #aaa; font-size: 0.9rem; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔊 Predicción del Oro</h1>
+    
+    <div class="text">
+      Gold price prediction. Gold is showing bullish momentum. 
+      Current price around 2920 dollars. 
+      Support level at 2850 dollars. 
+      Resistance at 3000 dollars. 
+      Buy on dips. 
+      This is not financial advice.
+    </div>
+    
+    <button class="btn" onclick="speakEN()">🔊 English</button>
+    <button class="btn" onclick="speakES()">🔊 Español</button>
+    
+    <div class="status" id="status">Haz click para escuchar</div>
+  </div>
+
+  <script>
+    let voices = [];
+    
+    // Cargar voces
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+      console.log('Voces cargadas:', voices.length);
+    }
+    
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    
+    function speakEN() {
+      const status = document.getElementById('status');
+      status.innerHTML = '🔊 Reproduciendo...';
+      status.className = 'status playing';
+      
+      const text = "Gold price prediction. Gold is showing bullish momentum. Current price around 2920 dollars. Support level at 2850 dollars. Resistance at 3000 dollars. Buy on dips. This is not financial advice.";
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Buscar la mejor voz en inglés
+      const bestVoice = voices.find(v => v.lang.includes('en') && v.name.includes('Microsoft'))
+                    || voices.find(v => v.lang.includes('en-US'))
+                    || voices.find(v => v.lang.includes('en') && v.name.includes('Google'))
+                    || voices.find(v => v.lang.includes('en'));
+      
+      if (bestVoice) {
+        utterance.voice = bestVoice;
+        console.log('Voz seleccionada:', bestVoice.name);
+      }
+      
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+      
+      utterance.onend = () => {
+        status.innerHTML = '✅ Reproducción completada';
+        status.className = 'status';
+      };
+      
+      utterance.onerror = (e) => {
+        status.innerHTML = '❌ Error: ' + e.error;
+        status.className = 'status';
+      };
+      
+      speechSynthesis.speak(utterance);
+    }
+    
+    function speakES() {
+      const status = document.getElementById('status');
+      status.innerHTML = '🔊 Reproduciendo...';
+      status.className = 'status playing';
+      
+      const text = "Predicción del precio del oro. El oro muestra momentum alcista. Precio actual alrededor de 2920 dólares. Nivel de soporte en 2850 dólares. Resistencia en 3000 dólares. Comprar en dips. Esto no es asesoramiento financiero.";
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Buscar mejor voz en español
+      const bestVoice = voices.find(v => v.lang.includes('es'))
+                    || voices.find(v => v.lang.includes('Spanish'));
+      
+      if (bestVoice) {
+        utterance.voice = bestVoice;
+      }
+      
+      utterance.rate = 0.9;
+      
+      utterance.onend = () => {
+        status.innerHTML = '✅ Completado';
+        status.className = 'status';
+      };
+      
+      speechSynthesis.speak(utterance);
+    }
+    
+    // Cargar voces al inicio
+    setTimeout(loadVoices, 500);
+  </script>
+</body>
+</html>

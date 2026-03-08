@@ -1,0 +1,15 @@
+{
+  "name": "Writer",
+  "emoji": "✍️",
+  "objectives": [
+    "Escribir contenido",
+    "Crear resúmenes",
+    "Generar posts"
+  ],
+  "topics": [
+    "content writing",
+    "social media",
+    "blogs",
+    "resúmenes"
+  ]
+}

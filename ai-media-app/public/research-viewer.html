@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 Research Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    .header { background: #1e293b; padding: 20px; border-bottom: 1px solid #334155; }
+    .header h1 { font-size: 1.5rem; color: #38bdf8; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter { background: #1e293b; padding: 8px 16px; border-radius: 8px; border: 1px solid #334155; color: #94a3b8; cursor: pointer; transition: all 0.2s; }
+    .filter:hover, .filter.active { background: #334155; color: #38bdf8; border-color: #38bdf8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px; }
+    .card { background: #1e293b; border-radius: 12px; border: 1px solid #334155; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+    .card:hover { transform: translateY(-2px); border-color: #38bdf8; }
+    .card-header { padding: 16px; border-bottom: 1px solid #334155; }
+    .card-header .dominio { display: inline-block; background: #38bdf8; color: #0f172a; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .card-header .score { float: right; color: #22c55e; font-weight: 600; }
+    .card-body { padding: 16px; }
+    .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; color: #f1f5f9; }
+    .card-meta { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; }
+    .insights-count { display: flex; gap: 15px; margin-top: 12px; }
+    .insight-badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .insight-badge.tendencia { background: #3b82f6; }
+    .insight-badge.oportunidad { background: #22c55e; }
+    .insight-badge.riesgo { background: #ef4444; }
+    .insight-badge.dato { background: #8b5cf6; }
+    .card-footer { padding: 12px 16px; background: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: #38bdf8; color: #0f172a; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.9rem; }
+    .btn:hover { background: #0ea5e9; }
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; overflow-y: auto; }
+    .modal.active { display: block; }
+    .modal-content { background: #1e293b; max-width: 900px; margin: 40px auto; border-radius: 16px; border: 1px solid #334155; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 20px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .modal-close { background: none; border: none; color: #94a3b8; font-size: 1.5rem; cursor: pointer; }
+    .modal-body { padding: 20px; }
+    .section { margin-bottom: 24px; }
+    .section h3 { color: #38bdf8; margin-bottom: 12px; font-size: 1rem; }
+    .insight-item { background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #38bdf8; }
+    .insight-item.oportunidad { border-color: #22c55e; }
+    .insight-item.riesgo { border-color: #ef4444; }
+    .insight-item.dato { border-color: #8b5cf6; }
+    .insight-meta { display: flex; gap: 10px; margin-top: 8px; font-size: 0.8rem; color: #64748b; }
+    .fuente-item { padding: 8px; border-bottom: 1px solid #334155; }
+    .fuente-item a { color: #38bdf8; text-decoration: none; }
+    .loading { text-align: center; padding: 40px; color: #64748b; }
+    .empty { text-align: center; padding: 60px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔬 Research Knowledge Base</h1>
+  </div>
+  
+  <div class="container">
+    <div class="filters" id="filters">
+      <button class="filter active" data-filter="all">Todas</button>
+      <button class="filter" data-filter="tech">Tech</button>
+      <button class="filter" data-filter="inversion">Inversión</button>
+      <button class="filter" data-filter="producto">Producto</button>
+      <button class="filter" data-filter="academia">Academia</button>
+    </div>
+    
+    <div class="grid" id="grid">
+      <div class="loading">Cargando investigaciones...</div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Investigación</h2>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // Use relative URL - works for both local and external
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    let investigaciones = [];
+    let currentFilter = 'all';
+
+    // Fetch investigaciones
+    async function fetchInvestigaciones() {
+      try {
+        const res = await fetch(`${API}/api/investigaciones`);
+        if (!res.ok) throw new Error('API error');
+        investigaciones = await res.json();
+        renderGrid();
+      } catch(e) {
+        console.error('Error:', e);
+        document.getElementById('grid').innerHTML = '<div class="empty">Error cargando datos. API no disponible en puerto 3001</div>';
+      }
+    }
+
+    function renderGrid() {
+      const filtered = currentFilter === 'all' 
+        ? investigaciones 
+        : investigaciones.filter(i => i.dominio === currentFilter);
+      
+      if (filtered.length === 0) {
+        document.getElementById('grid').innerHTML = '<div class="empty">No hay investigaciones</div>';
+        return;
+      }
+
+      document.getElementById('grid').innerHTML = filtered.map(inv => `
+        <div class="card">
+          <div class="card-header">
+            <span class="dominio">${inv.dominio}</span>
+            <span class="score">${(inv.score_calidad * 100).toFixed(0)}%</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${inv.tema}</div>
+            <div class="card-meta">${new Date(inv.fecha).toLocaleDateString('es-ES')}</div>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 12px;">${inv.resumen?.substring(0, 150)}...</p>
+            <div class="insights-count">
+              ${inv.insights_count ? `<span class="insight-badge">${inv.insights_count} insights</span>` : ''}
+              ${inv.fuentes_count ? `<span class="insight-badge" style="background: #64748b">${inv.fuentes_count} fuentes</span>` : ''}
+            </div>
+          </div>
+          <div class="card-footer">
+            <span style="color: #64748b; font-size: 0.85rem;">${inv.estado}</span>
+            <a class="btn" href="#" onclick="showDetail('${inv.id}')">Ver →</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function showDetail(id) {
+      const inv = investigaciones.find(i => i.id === id);
+      if (!inv) return;
+
+      // Fetch insights and fuentes
+      const [insightsRes, fuentesRes] = await Promise.all([
+        fetch(`${API}/api/investigaciones/${id}/insights`),
+        fetch(`${API}/api/investigaciones/${id}/fuentes`)
+      ]);
+
+      const insights = await insightsRes.json();
+      const fuentes = await fuentesRes.json();
+
+      document.getElementById('modalTitle').textContent = inv.tema;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="section">
+          <h3>📋 Details</h3>
+          <p><strong>Dominio:</strong> ${inv.dominio}</p>
+          <p><strong>Fecha:</strong> ${new Date(inv.fecha).toLocaleDateString('es-ES')}</p>
+          <p><strong>Score:</strong> ${(inv.score_calidad * 100).toFixed(0)}%</p>
+        </div>
+
+        <div class="section">
+          <h3>💡 Hipótesis</h3>
+          <p>${inv.hipotesis || 'No especificada'}</p>
+        </div>
+
+        <div class="section">
+          <h3>📝 Resumen</h3>
+          <p>${inv.resumen}</p>
+        </div>
+
+        <div class="section">
+          <h3>✅ Conclusión</h3>
+          <p>${inv.conclusion}</p>
+        </div>
+
+        <div class="section">
+          <h3>🎯 Insights (${insights.length})</h3>
+          ${insights.map(ins => `
+            <div class="insight-item ${ins.tipo}">
+              <strong style="text-transform: uppercase; font-size: 0.75rem; color: #64748b;">${ins.tipo}</strong>
+              <p style="margin-top: 4px;">${ins.texto}</p>
+              <div class="insight-meta">
+                <span>Impacto: ${ins.impacto}/5</span>
+                <span>Confianza: ${(ins.confianza * 100).toFixed(0)}%</span>
+                <span>Horizonte: ${ins.horizonte}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="section">
+          <h3>📚 Fuentes (${fuentes.length})</h3>
+          ${fuentes.map(f => `
+            <div class="fuente-item">
+              <a href="${f.url}" target="_blank">${f.titulo || f.dominio}</a>
+              <span style="color: #64748b; margin-left: 10px;">${f.dominio}</span>
+              <span style="color: #22c55e; margin-left: 10px;">${(f.autoridad_score * 100).toFixed(0)}%</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    // Filters
+    document.getElementById('filters').addEventListener('click', e => {
+      if (e.target.classList.contains('filter')) {
+        document.querySelectorAll('.filter').forEach(f => f.classList.remove('active'));
+        e.target.classList.add('active');
+        currentFilter = e.target.dataset.filter;
+        renderGrid();
+      }
+    });
+
+    // Close modal on background click
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target.id === 'modal') closeModal();
+    });
+
+    // Init
+    fetchInvestigaciones();
+  </script>
+</body>
+</html>

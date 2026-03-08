@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📈 Resumen Financiero - Voz</title>
+  <style>
+    body { 
+      font-family: 'Inter', sans-serif; 
+      background: linear-gradient(135deg, #1a1a2e, #0a0a0f); 
+      color: #fff; 
+      min-height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      padding: 20px; 
+    }
+    .card { 
+      background: #16161f; 
+      border: 2px solid #22c55e; 
+      border-radius: 20px; 
+      padding: 40px; 
+      text-align: center; 
+      max-width: 600px; 
+      width: 100%;
+    }
+    h1 { color: #22c55e; margin-bottom: 10px; }
+    .date { color: #888; margin-bottom: 20px; }
+    .gold { color: #fbbf24; font-weight: bold; }
+    .red { color: #ef4444; }
+    .green { color: #22c55e; }
+    .btn { 
+      background: linear-gradient(135deg, #22c55e, #16a34a); 
+      color: #fff;
+      border: none; 
+      padding: 20px 40px; 
+      border-radius: 15px; 
+      font-size: 1.2rem; 
+      cursor: pointer; 
+      margin: 10px; 
+      font-weight: bold;
+    }
+    .btn:hover { transform: scale(1.05); }
+    .status { margin-top: 20px; color: #888; }
+    .analysis { 
+      background: #1a1a25; 
+      border-radius: 12px; 
+      padding: 20px; 
+      margin: 20px 0; 
+      text-align: left;
+      line-height: 1.8;
+    }
+    .analysis-item { margin: 10px 0; }
+    .label { color: #fbbf24; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>📈 Resumen Financiero</h1>
+    <p class="date">3 Marzo 2026</p>
+    
+    <div class="analysis">
+      <div class="analysis-item">
+        <span class="label">🥇 GOLD:</span> 
+        <span class="green">BULLISH</span> - $2,920. Soporte $2,850. Comprar en dips.
+      </div>
+      <div class="analysis-item">
+        <span class="label">₿ BITCOIN:</span> 
+        <span style="color:#f59e0b">NEUTRAL</span> - $85K. Volátil por situación geopolítica.
+      </div>
+      <div class="analysis-item">
+        <span class="label">🛢️ OIL:</span> 
+        <span class="red">BEARISH</span> - $68. Débil. Evitar.
+      </div>
+      <div class="analysis-item">
+        <span class="label">📊 PRONÓSTICO:</span> 
+        <span style="color:#f59e0b">NEUTRAL</span> - Mercados volatiles por conflicto Iran.
+      </div>
+    </div>
+    
+    <button class="btn" onclick="playAudio()">🔊 Escuchar Resumen</button>
+    
+    <p id="status" class="status"></p>
+  </div>
+
+  <script>
+    const text = `
+      Resumen Financiero del 3 de Marzo de 2026.
+      
+      Gold: Alcista. Precio alrededor de 2920 dólares. Nivel de soporte en 2850. Comprar en caídas.
+      
+      Bitcoin: Neutral. Precio alrededor de 85 mil dólares. Volátil por la situación geopolítica.
+      
+      Petróleo: Bajista. Precio alrededor de 68 dólares. Evitar.
+      
+      Pronóstico general: Neutral. Los mercados están volatiles debido al conflicto entre Iran e Israel.
+      
+      Esto no es asesoramiento financiero.
+    `;
+    
+    function playAudio() {
+      const status = document.getElementById('status');
+      status.textContent = '🔊 Reproduciendo...';
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      
+      utterance.onend = () => {
+        status.textContent = '✅ Completado';
+      };
+      
+      utterance.onerror = (e) => {
+        status.textContent = '❌ Error: ' + e.error;
+      };
+      
+      speechSynthesis.speak(utterance);
+    }
+  </script>
+</body>
+</html>

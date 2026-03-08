@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ER Diagram - Research Database</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Inter', system-ui, sans-serif; 
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); 
+      color: #fff; 
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 { 
+      text-align: center; 
+      color: #6366f1; 
+      margin-bottom: 30px;
+      font-size: 2rem;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    
+    .table-box {
+      background: #16161f;
+      border: 2px solid #2a2a3a;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+    .table-box:hover { border-color: #6366f1; transform: translateY(-5px); }
+    .table-header {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      padding: 15px 20px;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+    .table-header.pk { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+    .table-header.fk { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+    
+    .field {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid #2a2a3a;
+      font-size: 0.95rem;
+    }
+    .field:last-child { border: none; }
+    .field:hover { background: #1a1a25; }
+    
+    .field-name { font-family: monospace; color: #22c55e; }
+    .field-type { color: #888; font-size: 0.85rem; }
+    .pk { color: #fbbf24; }
+    .fk { color: #60a5fa; }
+    .notnull { color: #ef4444; }
+    
+    .relations {
+      margin-top: 40px;
+      text-align: center;
+    }
+    .rel-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 15px;
+      background: #16161f;
+      padding: 20px 40px;
+      border-radius: 12px;
+      border: 2px solid #6366f1;
+    }
+    .rel-arrow { font-size: 2rem; color: #6366f1; }
+    
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: #16161f;
+      padding: 15px 30px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid #2a2a3a;
+    }
+    .stat-value { font-size: 2rem; color: #6366f1; font-weight: bold; }
+    .stat-label { color: #888; font-size: 0.9rem; }
+    
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 30px;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; color: #888; }
+    .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Entity Relationship Diagram - Research Database</h1>
+    
+    <div class="stats">
+      <div class="stat"><div class="stat-value">961</div><div class="stat-label">Registros Research</div></div>
+      <div class="stat"><div class="stat-value">5</div><div class="stat-label">Topics</div></div>
+      <div class="stat"><div class="stat-value">12</div><div class="stat-label">Sources</div></div>
+    </div>
+    
+    <div class="grid">
+      <!-- RESEARCH Table -->
+      <div class="table-box">
+        <div class="table-header">📋 RESEARCH</div>
+        <div class="field"><span class="field-name pk">id</span><span class="field-type">INTEGER PK</span></div>
+        <div class="field"><span class="field-name">fecha</span><span class="field-type notnull">TEXT *</span></div>
+        <div class="field"><span class="field-name">fuente</span><span class="field-type notnull">TEXT *</span></div>
+        <div class="field"><span class="field-name">titulo</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">contenido</span><span class="field-type notnull">TEXT *</span></div>
+        <div class="field"><span class="field-name">tags</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">resumen</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">created_at</span><span class="field-type">DATETIME</span></div>
+        <div class="field"><span class="field-name fk">topic_id</span><span class="field-type">INTEGER FK</span></div>
+        <div class="field"><span class="field-name">source_type</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">video_id</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">channel_name</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">url</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">relevance</span><span class="field-type">INTEGER</span></div>
+      </div>
+      
+      <!-- TOPICS Table -->
+      <div class="table-box">
+        <div class="table-header pk">📂 TOPICS</div>
+        <div class="field"><span class="field-name pk">id</span><span class="field-type">INTEGER PK</span></div>
+        <div class="field"><span class="field-name">name</span><span class="field-type notnull">TEXT *</span></div>
+        <div class="field"><span class="field-name">description</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">active</span><span class="field-type">INTEGER</span></div>
+      </div>
+      
+      <!-- SOURCES Table -->
+      <div class="table-box">
+        <div class="table-header fk">📡 SOURCES</div>
+        <div class="field"><span class="field-name pk">id</span><span class="field-type">INTEGER PK</span></div>
+        <div class="field"><span class="field-name">type</span><span class="field-type notnull">TEXT *</span></div>
+        <div class="field"><span class="field-name">name</span><span class="field-type notnull">TEXT *</span></div>
+        <div class="field"><span class="field-name">channel_id</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name">url</span><span class="field-type">TEXT</span></div>
+        <div class="field"><span class="field-name fk">topic_id</span><span class="field-type">INTEGER FK</span></div>
+      </div>
+    </div>
+    
+    <div class="relations">
+      <div class="rel-box">
+        <div class="table-box" style="padding:10px 20px;margin:0;">
+          <div style="color:#6366f1;font-weight:bold;">RESEARCH</div>
+        </div>
+        <div class="rel-arrow">→</div>
+        <div class="table-box" style="padding:10px 20px;margin:0;">
+          <div style="color:#f59e0b;font-weight:bold;">TOPICS</div>
+        </div>
+        <div style="color:#888;">(topic_id)</div>
+      </div>
+    </div>
+    
+    <div class="legend">
+      <div class="legend-item"><div class="legend-color" style="background:#fbbf24"></div>PK - Primary Key</div>
+      <div class="legend-item"><div class="legend-color" style="background:#60a5fa"></div>FK - Foreign Key</div>
+      <div class="legend-item"><div class="legend-color" style="background:#ef4444"></div>* - Not Null</div>
+    </div>
+  </div>
+</body>
+</html>

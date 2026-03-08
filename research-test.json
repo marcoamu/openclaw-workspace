@@ -1,0 +1,105 @@
+{
+  "investigacion": {
+    "tema": "Adopción de AI Agents en Producción Empresarial 2026",
+    "dominio": "tech",
+    "hipotesis": "Los AI Agents alcanzarán adopción mainstream en enterprises durante 2026, impulsados por mejoras en reliability y herramientas de observabilidad.",
+    "resumen": "Análisis del estado actual de AI Agents en producción. Se evaluan 5 empresas líderes (OpenAI, Anthropic, Google, Microsoft, Amazon) y sus implementaciones. Los principales desafíos son: cost control, agent orchestration, y debugging. Las soluciones emergentes incluyen: structured outputs, memory management, y herramientas de monitoring específicas.",
+    "conclusion": "Los AI Agents están listos para producción con las cautelas adecuadas. La clave está en: (1) starting small con tareas de bajo riesgo, (2) implementar observabilidad desde día cero, (3) establecer human-in-the-loop para decisiones críticas. La adopción será gradual pero acelerará en H2 2026.",
+    "score_calidad": 0.82
+  },
+  "insights": [
+    {
+      "tipo": "tendencia",
+      "texto": "Multi-agent orchestration se consolida como patrón dominante para sistemas complejos. Frameworks como LangChain, AutoGen y CrewAI lideran adopción.",
+      "impacto": 5,
+      "confianza": 0.89,
+      "horizonte": "corto",
+      "atributos": {
+        "adoption_growth": "300% YoY",
+        "top_frameworks": ["LangChain", "AutoGen", "CrewAI"]
+      }
+    },
+    {
+      "tipo": "riesgo",
+      "texto": "Cost explosion en agentes con loops prolongados. Casos documentados muestran bills de $10K+ por agente mal configurado en producción.",
+      "impacto": 4,
+      "confianza": 0.85,
+      "horizonte": "corto",
+      "atributos": {
+        "avg_cost_per_request": "$0.50-2.00",
+        "risk_cases": "unbounded loops, recursive calls"
+      }
+    },
+    {
+      "tipo": "oportunidad",
+      "texto": "Agent observability y debugging es un mercado desatendido. Herramientas como LangSmith, Arize y Hubble muestran tracción temprana.",
+      "impacto": 4,
+      "confianza": 0.78,
+      "horizonte": "medio",
+      "atributos": {
+        "market_size_estimate": "$2-5B",
+        "key_players": ["LangSmith", "Arize", "Hubble", "Datadog"]
+      }
+    },
+    {
+      "tipo": "dato",
+      "texto": "Enterprise adoption del 47% de Fortune 500 tiene al menos un proof-of-concept con AI Agents, vs 12% en 2024.",
+      "impacto": 4,
+      "confianza": 0.72,
+      "horizonte": "corto",
+      "atributos": {
+        "sample_size": "Fortune 500",
+        "year_over_year_growth": "291%"
+      }
+    },
+    {
+      "tipo": "riesgo",
+      "texto": "Security vulnerabilities específicas de agents: prompt injection through tools, unbounded file access, credential exfiltration via tool outputs.",
+      "impacto": 5,
+      "confianza": 0.91,
+      "horizonte": "corto",
+      "atributos": {
+        "cwe_categories": ["CWE-94", "CWE-306", "CWE-552"],
+        "mitigation": "sandboxing, output validation, least privilege"
+      }
+    },
+    {
+      "tipo": "tendencia",
+      "texto": "Model Context Protocol (MCP) de Anthropic emerge como estándar para tool-calling inter-plataforma, amenazando fragmentación del ecosistema.",
+      "impacto": 4,
+      "confianza": 0.83,
+      "horizonte": "medio",
+      "atributos": {
+        "adoption_speed": "3 meses desde release",
+        "competitors": "OpenAI Function Calling", 
+        "open_source": true
+      }
+    }
+  ],
+  "fuentes": [
+    {
+      "url": "https://www.anyscale.com/blog/ai-agents-production",
+      "dominio": "anyscale.com",
+      "autoridad_score": 0.88,
+      "fecha_publicacion": "2025-11-15"
+    },
+    {
+      "url": "https://humanloop.com/blog/ai-agents-production",
+      "dominio": "humanloop.com",
+      "autoridad_score": 0.82,
+      "fecha_publicacion": "2025-10-22"
+    },
+    {
+      "url": "https://research.anthropic.com/claude-mcp",
+      "dominio": "anthropic.com",
+      "autoridad_score": 0.95,
+      "fecha_publicacion": "2025-09-01"
+    },
+    {
+      "url": "https://a16z.com/2025/01/02/ai-agents/",
+      "dominio": "a16z.com",
+      "autoridad_score": 0.91,
+      "fecha_publicacion": "2025-01-02"
+    }
+  ]
+}
