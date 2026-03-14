@@ -4,12 +4,12 @@
 📊 *Resumen:* 95 videos encontrados
 
 💡 *Por categoría:*
-- 📚 Tutorials: 26
-- ⚖️ Comparisons: 21
-- ⭐ Reviews: 14
+- 📚 Tutorials: 23
+- ⚖️ Comparisons: 6
+- ⭐ Reviews: 22
 - 💡 Tips: 2
-- 🛠️ Tools: 5
-- 💰 Business: 9
+- 🛠️ Tools: 4
+- 💰 Business: 17
 
 🔥 *Videos más recientes:*
 1. 30 ChatGPT Hacks You Need to Know in 2025 (Become ...
