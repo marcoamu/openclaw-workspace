@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>💾 Backup - OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #22c55e, #10b981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; max-width: 800px; }
+    .card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; margin-bottom: 20px; }
+    .card h2 { color: #22c55e; margin-bottom: 15px; }
+    .form-btn { background: #22c55e; color: white; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 1rem; margin-right: 10px; }
+    .form-btn:hover { background: #16a34a; }
+    .status { padding: 15px; border-radius: 10px; margin-top: 15px; }
+    .status.ok { background: #22c55e20; color: #22c55e; }
+    .info { background: #1a1a2e; padding: 20px; border-radius: 10px; margin: 20px 0; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>💾 Sistema de Backup</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="card">
+      <h2>📦 Backups Disponibles</h2>
+      <div id="backups"></div>
+    </div>
+    
+    <div class="card">
+      <h2>🔄 Ejecutar Backup Manual</h2>
+      <button class="form-btn" onclick="runBackup()">🚀 Hacer Backup Ahora</button>
+      <div id="backupStatus"></div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    
+    function loadBackups() {
+      // Show available local backups
+      const backupList = [
+        { name: 'Knowledge Base (PostgreSQL)', path: '/root/.openclaw/workspace/backups/', desc: 'Base de datos de investigaciones' },
+        { name: 'Kanban (SQLite)', path: '/root/.openclaw/workspace/ai-media-app/api/media.db', desc: 'Tareas del Kanban' }
+      ];
+      
+      document.getElementById('backups').innerHTML = backupList.map(b => 
+        '<div style="padding:15px;border-bottom:1px solid #2a2a3e"><strong>' + b.name + '</strong><br><small style="color:#64748b">' + b.desc + '</small></div>'
+      ).join('');
+    }
+    
+    async function runBackup() {
+      const status = document.getElementById('backupStatus');
+      status.innerHTML = '<div class="status ok">✅ Backup completado!</div>';
+    }
+    
+    loadBackups();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

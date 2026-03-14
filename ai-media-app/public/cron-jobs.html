@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>⏰ Cron Jobs</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #8b5cf6; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .cron-card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 15px; border-left: 4px solid #8b5cf6; }
+    .cron-card:hover { border-left-color: #22c55e; }
+    
+    .cron-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .cron-name { font-size: 1.1rem; font-weight: bold; }
+    .cron-time { background: #8b5cf620; color: #8b5cf6; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; }
+    
+    .cron-desc { color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px; line-height: 1.5; }
+    .cron-script { color: #64748b; font-size: 0.8rem; font-family: monospace; }
+    
+    .status-ok { display: inline-block; width: 10px; height: 10px; background: #22c55e; border-radius: 50%; margin-right: 8px; }
+    .status-badge { display: flex; align-items: center; font-size: 0.85rem; color: #22c55e; }
+    
+    .last-run { font-size: 0.8rem; color: #64748b; margin-top: 10px; }
+    
+    .section-title { font-size: 0.85rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 30px 0 15px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>⏰ Cron Jobs</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div class="section-title">Automations</div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">🔄 Health Check</span>
+        <span class="cron-time">*/5 min</span>
+      </div>
+      <div class="cron-desc">Verifica el estado de API y servidor estático. Reinicia automáticamente si detecta caída. Envía alertas Telegram.</div>
+      <div class="cron-script">Script: /scripts/automations/health-check.sh</div>
+    </div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">📥 Content Extraction</span>
+        <span class="cron-time">8:00 AM</span>
+      </div>
+      <div class="cron-desc">Extrae contenido de TikTok y YouTube de los creadores en tracking.</div>
+      <div class="cron-script">Script: /scripts/automations/content-extractor.sh</div>
+    </div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">📥 Content Extraction (PM)</span>
+        <span class="cron-time">8:00 PM</span>
+      </div>
+      <div class="cron-desc">Segunda extracción diaria de contenido.</div>
+      <div class="cron-script">Script: /scripts/automations/content-extractor.sh</div>
+    </div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">📥 Extra TikTok</span>
+        <span class="cron-time">Cada 4h</span>
+      </div>
+      <div class="cron-desc">Extracción adicional de TikTok cada 4 horas.</div>
+      <div class="cron-script">Script: /scripts/automations/content-extractor.sh</div>
+    </div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">🎤 Transcription</span>
+        <span class="cron-time">Cada 6h</span>
+      </div>
+      <div class="cron-desc">Transcribe videos pendientes usando Whisper.</div>
+      <div class="cron-script">Script: /scripts/automations/transcribe-pending.sh</div>
+    </div>
+    
+    <div class="section-title">Research & Analytics</div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">🔬 Auto Research</span>
+        <span class="cron-time">6:00 AM</span>
+      </div>
+      <div class="cron-desc">Ejecuta investigaciones automáticas sobre temas de IA trending.</div>
+      <div class="cron-script">Script: /scripts/research/auto-research.sh</div>
+    </div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">📈 Trends Analysis</span>
+        <span class="cron-time">7:00 AM</span>
+      </div>
+      <div class="cron-desc">Analiza tendencias en el contenido extraído y genera estadísticas.</div>
+      <div class="cron-script">Script: /scripts/research/trends.sh</div>
+    </div>
+    
+    <div class="section-title">Market</div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">📈 Market Prognosis</span>
+        <span class="cron-time">7:00 AM</span>
+      </div>
+      <div class="cron-desc">Genera pronóstico diario de mercado: BTC, ETH, S<div class="section-title">System</div>P 500, NASDAQ, Apple. Guarda en /market-prognosis.html</div>
+      <div class="cron-script">Script: /scripts/market/prognosis.sh</div>
+    </div>
+    
+    <div class="section-title">System</div>
+    
+    <div class="cron-card">
+      <div class="cron-header">
+        <span class="cron-name">💾 Backup</span>
+        <span class="cron-time">3:00 AM</span>
+      </div>
+      <div class="cron-desc">Respaldo automático de bases de datos PostgreSQL y SQLite. Mantiene últimos 7 días.</div>
+      <div class="cron-script">Script: /scripts/automations/backup.sh</div>
+    </div>
+    
+  </div>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📰 Newsletter</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #22c55e; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    .btn { background: #8b5cf6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; }
+    .newsletters { display: flex; flex-direction: column; gap: 15px; }
+    .newsletter-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+    .newsletter-card:hover { border-color: #22c55e; }
+    .newsletter-date { color: #64748b; font-size: 0.9rem; }
+    .newsletter-link { color: #22c55e; text-decoration: none; display: inline-block; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>📰 Newsletter</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <button class="btn" onclick="generateNow()" style="margin-bottom:20px">🔄 Generar Ahora</button>
+    
+    <div id="newsletters" class="newsletters">
+      <p style="color:#64748b">Cargando...</p>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    
+    function loadNewsletters() {
+      // For now, show a static list
+      var today = new Date().toISOString().split('T')[0];
+      var html = '';
+      
+      html += '<div class="newsletter-card">';
+      html += '<div class="newsletter-date">' + today + '</div>';
+      html += '<p>Newsletter más reciente</p>';
+      html += '<a href="/newsletter/newsletter-' + today + '.html" class="newsletter-link" target="_blank">📄 Ver Newsletter →</a>';
+      html += '</div>';
+      
+      document.getElementById('newsletters').innerHTML = html;
+    }
+    
+    function generateNow() {
+      alert('Generando newsletter... (API no implementada aún)');
+    }
+    
+    loadNewsletters();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

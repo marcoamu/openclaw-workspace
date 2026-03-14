@@ -94,6 +94,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <div class="header">
     <h1>📱 TikTok Creators Manager</h1>
     <div class="stats">
@@ -177,6 +178,7 @@
 
   <div class="toast" id="toast">✅ Guardado</div>
 
+  <script src="/auth-check.js"></script>
   <script>console.log('JS working');
     const API = window.location.protocol + '//' + window.location.hostname + ':3001';
     let creators = [];
@@ -381,4 +383,5 @@
     fetchCreators();
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

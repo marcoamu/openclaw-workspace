@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>💰 Finanzas - OpenClaw</title>
+  <style>
+    * { margin:0; padding:0; box-sizing: border-box; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 25px 40px; }
+    .header h1 { font-size: 1.8rem; background: linear-gradient(90deg, #22c55e, #10b981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav { display: flex; gap: 10px; padding: 15px 40px; background: #0f0f15; flex-wrap: wrap; align-items: center; }
+    .nav-btn { background: #1a1a2e; color: #94a3b8; border: 1px solid #2a2a3e; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+    .nav-btn:hover, .nav-btn.active { background: #22c55e; color: white; }
+    .month-select { background: #1a1a2e; color: white; border: 1px solid #2a2a3e; padding: 8px 12px; border-radius: 6px; margin-left: auto; }
+    .content { padding: 25px 40px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+
+    .pie-container { display: flex; gap: 30px; align-items: center; margin: 20px 0; flex-wrap: wrap; }
+    .pie-chart { width: 200px; height: 200px; border-radius: 50%; position: relative; }
+    .pie-legend { flex: 1; min-width: 200px; }
+    .pie-slice { position: absolute; width: 100%; height: 100%; border-radius: 50%; clip-path: none; }
+    .legend-item { display: flex; align-items: center; margin: 5px 0; font-size: 0.85rem; }
+    .legend-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
+    .stats-card { background: #1a1a2e; border-radius: 10px; padding: 18px; border: 1px solid #2a2a3e; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+    .stat-label { color: #64748b; font-size: 0.8rem; }
+    .stat-value { font-size: 1.5rem; font-weight: bold; }
+    .stat-value.positive { color: #22c55e; }
+    .stat-value.negative { color: #ef4444; }
+    
+    .stat-card { background: #1a1a2e; border-radius: 10px; padding: 18px; border: 1px solid #2a2a3e; }
+    .stat-label { color: #64748b; font-size: 0.8rem; }
+    .stat-value { font-size: 1.5rem; font-weight: bold; }
+    .positive { color: #22c55e; }
+    .negative { color: #ef4444; }
+    .cat-list { background: #1a1a2e; border-radius: 10px; padding: 15px; }
+    .cat-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #2a2a3e; font-size: 0.9rem; }
+    .back-btn { background: #334155; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; display: inline-block; margin-bottom: 15px; }
+    .bar-container { margin: 10px 0; }
+    .bar-label { font-size: 0.85rem; color: #94a3b8; margin-bottom: 5px; }
+    .bar { height: 24px; background: linear-gradient(90deg, #22c55e, #10b981); border-radius: 4px; min-width: 30px; }
+    .bar-bg { background: #2a2a3e; border-radius: 4px; height: 24px; }
+    .section-title { color: #94a3b8; font-size: 1rem; margin: 20px 0 10px; }
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #2a2a3e; }
+    th { background: #1a1a2e; color: #94a3b8; cursor: pointer; user-select: none; }
+    th:hover { background: #2a2a3e; }
+    th::after { content: ' ↕'; opacity: 0.3; }
+    td { font-size: 0.9rem; }
+    tr:hover { background: #1a1a2e; }
+  
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      .header { padding: 15px 20px; }
+      .header h1 { font-size: 1.4rem; }
+      .nav { padding: 10px 15px; gap: 8px; }
+      .nav-btn { padding: 8px 12px; font-size: 0.8rem; }
+      .month-select { width: 100%; margin: 10px 0 0 0; }
+      .content { padding: 15px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat-card { padding: 12px; }
+      .stat-value { font-size: 1.2rem; }
+      .pie-container { flex-direction: column; gap: 15px; }
+      .pie-chart { width: 150px; height: 150px; }
+      .cat-item { font-size: 0.8rem; padding: 6px; }
+      table { font-size: 0.8rem; }
+      th, td { padding: 8px; }
+      .form-btn { width: 100%; margin: 5px 0; }
+    }
+    
+    @media (max-width: 480px) {
+      .header h1 { font-size: 1.2rem; }
+      .nav-btn { padding: 6px 10px; font-size: 0.75rem; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .stat-value { font-size: 1.4rem; }
+      .pie-chart { width: 120px; height: 120px; }
+      .section-title { font-size: 0.9rem; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>💰 Finanzas Personales</h1>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" data-sec="dashboard" onclick="showSection('dashboard')">📊 Dashboard</button>
+    <button class="nav-btn" data-sec="mes" onclick="showSection('mes')">📅 Mes</button>
+    <button class="nav-btn" data-sec="anio" onclick="showSection('anio')">📆 Año</button>
+    <select id="yearSelect" class="month-select" onchange="changeYear()" style="margin-left:10px">
+      <option value="">Cargando datos desde API...</option>
+    </select>
+    <button class="nav-btn" data-sec="transacciones" onclick="showSection('transacciones')">📝 Transacciones</button>
+    <button class="nav-btn" data-sec="analisis" onclick="showSection('analisis')">🤖 IA Análisis</button>
+    <button class="nav-btn" data-sec="historial" onclick="showSection('historial')">📜 Historial</button>
+    <select id="monthSelect" class="month-select" onchange="changeMonth()">
+      <option value="">Cargando datos desde API...</option>
+    </select>
+  </div>
+  
+  <div class="content">
+    <a href="/import-csv.html" class="back-btn">📥 Importar</a>
+    <a href="/categorias.html" class="back-btn">📂 Categorías</a>
+    
+    <div id="dashboard" class="section active"></div>
+    <div id="mes" class="section"></div>
+    <div id="anio" class="section"></div>
+    <div id="transacciones" class="section">
+      <div class="card">
+        <h3 style="margin-bottom:15px">📝 Transacciones</h3>
+        <div id="transaccionesList">Cargando...</div>
+      </div>
+    </div>
+  <div id="analisis" class="section">
+      <div class="card">
+        <h3 style="margin-bottom:15px">🤖 Análisis Financiero con IA</h3>
+        <p style="color:#94a3b8;margin-bottom:15px">Análisis inteligente de tus finanzas</p>
+        <div style="margin-bottom:15px">
+          <label style="color:#94a3b8">Meses a analizar: </label>
+          <select id="mesesAnalisis" style="background:#1e293b;color:#fff;padding:8px;border-radius:6px;border:1px solid #334155">
+            <option value="1">1 mes</option>
+            <option value="2">2 meses</option>
+            <option value="3" selected>3 meses</option>
+            <option value="6">6 meses</option>
+            <option value="12">12 meses</option>
+          </select>
+        </div>
+        <button class="form-btn" onclick="generarAnalisis()">🔍 Analizar</button>
+        <button class="form-btn" style="margin-left:10px;background:#8b5cf6" onclick="generarAnalisis()">🔄 Nueva Análisis</button>
+        <div id="analisisLoading" style="display:none;margin-top:15px;color:#8b5cf6">🤔 Analizando...</div>
+        <div id="analisisResult" style="margin-top:20px"></div>
+      </div>
+    <div id="historial" class="section">
+      <div class="card">
+        <h3 style="margin-bottom:15px">📜 Historial de Análisis</h3>
+        <p style="color:#94a3b8;margin-bottom:15px">Análisis guardados anteriormente</p>
+        <div id="historialList">Cargando...</div>
+      </div>
+    </div>
+
+  <script>
+    var API = 'http://212.227.107.120:3001/api';
+    var currentSection = 'dashboard';
+    var mesData = [];
+    var allPeriods = [];
+    var meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    var sortCol = 'fecha';
+    var sortAsc = false;
+    
+    function showSection(sec) {
+      currentSection = sec;
+      document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+      document.querySelector('[data-sec="' + sec + '"]').classList.add('active');
+      document.getElementById(sec).classList.add('active');
+      
+      if(sec === 'dashboard') loadDashboard();
+      if(sec === 'mes') loadMes();
+      if(sec === 'anio') loadAnio();
+      if(sec === 'transacciones') loadTrans();
+    }
+    
+    function changeMonth() {
+      if(currentSection === 'mes') loadMes();
+      if(currentSection === 'transacciones') loadTrans();
+    }
+    
+    function changeYear() {
+      if(currentSection === 'anio') loadAnio();
+    }
+    
+    function getYears() {
+      var years = [];
+      allPeriods.forEach(function(p) {
+        if(years.indexOf(p.anio) === -1) years.push(p.anio);
+      });
+      return years.sort(function(a,b){return b-a});
+    }
+    
+    function getSelectedMonth() {
+      var sel = document.getElementById('monthSelect');
+      var parts = sel.value.split(',');
+      return { mes: parseInt(parts[0]), anio: parseInt(parts[1]) };
+    }
+    
+    
+    function renderPieChart(porCategoria) {
+      if(!porCategoria || porCategoria.length === 0) return '';
+      
+      var total = porCategoria.reduce(function(sum, c){ return sum + parseFloat(c.total); }, 0);
+      var colors = ['#ef4444','#f97316','#f59e0b','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#3b82f6','#8b5cf6'];
+      
+      var html = '<div class="pie-container">';
+      html += '<div class="pie-chart" style="background: conic-gradient(';
+      
+      var cumulative = 0;
+      porCategoria.forEach(function(c, i) {
+        var pct = (parseFloat(c.total) / total * 100);
+        var color = colors[i % colors.length];
+        html += color + ' ' + cumulative + '% ' + (cumulative + pct) + '%, ';
+        cumulative += pct;
+      });
+      html = html.slice(0, -2); // Remove last comma
+      html += ')"></div>';
+      
+      html += '<div class="pie-legend">';
+      porCategoria.forEach(function(c, i) {
+        var pct = ((parseFloat(c.total) / total) * 100).toFixed(1);
+        var color = colors[i % colors.length];
+        html += '<div class="legend-item"><span class="legend-color" style="background:' + color + '"></span>' + c.categoria + ' (' + pct + '%)</div>';
+      });
+      html += '</div></div>';
+      
+      return html;
+    }
+    
+function renderBar(porCategoria) {
+      if(!porCategoria || porCategoria.length === 0) return '<p style="color:#64748b">No hay datos</p>';
+      var max = Math.max.apply(null, porCategoria.map(function(c){return parseFloat(c.total)}));
+      var html = '';
+      porCategoria.forEach(function(c) {
+        var pct = max > 0 ? (parseFloat(c.total) / max * 100).toFixed(1) : 0;
+        html += '<div class="bar-container"><div class="bar-label">' + c.categoria + ' (€' + parseFloat(c.total).toLocaleString('es-ES') + ')</div><div class="bar-bg"><div class="bar" style="width:' + pct + '%"></div></div></div>';
+      });
+      return html;
+    }
+    
+    function loadPeriods() {
+      fetch(API + '/finanzas/periodos')
+        .then(function(r){return r.json();})
+        .then(function(data) { transaccionesData = data;
+          allPeriods = data;
+          // Populate month select
+          var monthHtml = '';
+          data.forEach(function(p) {
+            monthHtml += '<option value="' + p.mes + ',' + p.anio + '">' + meses[p.mes-1] + ' ' + p.anio + '</option>';
+          });
+          document.getElementById('monthSelect').innerHTML = monthHtml;
+          
+          // Populate year select
+          var years = getYears();
+          var yearHtml = '';
+          years.forEach(function(y) {
+            yearHtml += '<option value="' + y + '">' + y + '</option>';
+          });
+          document.getElementById('yearSelect').innerHTML = yearHtml;
+          data.forEach(function(p) {
+            monthHtml += '<option value="' + p.mes + ',' + p.anio + '">' + meses[p.mes-1] + ' ' + p.anio + '</option>';
+          });
+          document.getElementById('monthSelect').innerHTML = monthHtml;
+        });
+    }
+    
+    function loadDashboard() {
+      var div = document.getElementById('dashboard');
+      div.innerHTML = '<div style="color:#64748b">Cargando datos... (' + API + ')</div>';
+      console.log('Loading from:', API + '/finanzas/dashboard');
+      
+      fetch(API + '/finanzas/dashboard').then(function(r){return r.json();}).then(function(data) { transaccionesData = data;
+        var b = data.balance || { ingresos: 0, egresos: 0, balance: 0 };
+        var cat = data.porCategoria || [];
+        
+        var html = '<div class="stats-grid">';
+        html += '<div class="stat-card"><div class="stat-label">Ingresos</div><div class="stat-value positive">€' + b.ingresos.toLocaleString('es-ES') + '</div></div>';
+        html += '<div class="stat-card"><div class="stat-label">Gastos</div><div class="stat-value negative">€' + b.egresos.toLocaleString('es-ES') + '</div></div>';
+        html += '<div class="stat-card"><div class="stat-label">Balance</div><div class="stat-value ' + (b.balance >= 0 ? 'positive' : 'negative') + '">€' + b.balance.toLocaleString('es-ES') + '</div></div>';
+        html += '</div>';
+        html += '<div class="section-title">Gastos por Categoría</div>';
+        html += renderPieChart(cat);
+        html += '<div class="section-title" style="margin-top:20px">Detalle</div>';
+        html += renderBar(cat);
+        
+        div.innerHTML = html;
+      }).catch(function(e){ div.innerHTML = '<div style="color:#ef4444">Error: '+e.message+'</div>'; });
+    }
+    
+    function loadMes() {
+      var div = document.getElementById('mes');
+      var m = getSelectedMonth();
+      
+      div.innerHTML = '<div style="color:#64748b">Cargando mes ' + m.mes + '/' + m.anio + '...</div>';
+      
+      fetch(API + '/finanzas/reportes/mes?mes=' + m.mes + '&anio=' + m.anio).then(function(r){return r.json();}).then(function(data) { transaccionesData = data;
+        var t = data.totales || { ingresos: 0, egresos: 0 };
+        var cat = data.porCategoria || [];
+        
+        var balance = t.ingresos - t.egresos;
+        
+        var html = '<div class="stats-grid">';
+        html += '<div class="stat-card"><div class="stat-label">Ingresos</div><div class="stat-value positive">€' + t.ingresos.toLocaleString('es-ES') + '</div></div>';
+        html += '<div class="stat-card"><div class="stat-label">Gastos</div><div class="stat-value negative">€' + t.egresos.toLocaleString('es-ES') + '</div></div>';
+        html += '<div class="stat-card"><div class="stat-label">Balance</div><div class="stat-value ' + (balance >= 0 ? 'positive' : 'negative') + '">€' + balance.toLocaleString('es-ES') + '</div></div>';
+        html += '</div>';
+        
+        html += '<div class="section-title">Gastos por Categoría</div>';
+        html += renderPieChart(cat);
+        html += '<div class="section-title" style="margin-top:20px">Detalle</div>';
+        html += renderBar(cat);
+        
+        div.innerHTML = html;
+      }).catch(function(e){ div.innerHTML = '<div style="color:#ef4444">Error: '+e.message+'</div>'; });
+    }
+    
+    function renderTable(data) {
+      if(!data || data.length === 0) return '<p style="color:#64748b">No hay transacciones</p>';
+      
+      // Sort data
+      data.sort(function(a, b) {
+        var va = a[sortCol];
+        var vb = b[sortCol];
+        if(sortCol === 'monto') {
+          va = parseFloat(va);
+          vb = parseFloat(vb);
+        }
+        if(va < vb) return sortAsc ? -1 : 1;
+        if(va > vb) return sortAsc ? 1 : -1;
+        return 0;
+      });
+      
+      var html = '<div class="table-container"><table><thead><tr>';
+      html += '<th onclick="sortBy(\'fecha\')">Fecha</th>';
+      html += '<th onclick="sortBy(\'descripcion\')">Descripción</th>';
+      html += '<th onclick="sortBy(\'categoria\')">Categoría</th>';
+      html += '<th onclick="sortBy(\'tipo\')">Tipo</th>';
+      html += '<th onclick="sortBy(\'monto\')">Importe</th>';
+      html += '</tr></thead><tbody>';
+      
+      data.forEach(function(t) {
+        var isIng = t.tipo === 'ingreso';
+        html += '<tr>';
+        html += '<td>' + t.fecha.substring(0, 10) + '</td>';
+        html += '<td>' + (t.descripcion || '-') + '</td>';
+        html += '<td>' + t.categoria + '</td>';
+        html += '<td class="' + (isIng ? 'positive' : 'negative') + '">' + (isIng ? 'Ingreso' : 'Gasto') + '</td>';
+        html += '<td class="' + (isIng ? 'positive' : 'negative') + '">' + (isIng ? '+' : '-') + '€' + parseFloat(t.monto).toLocaleString('es-ES') + '</td>';
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table></div>';
+      return html;
+    }
+    
+    function sortBy(col) {
+      if(sortCol === col) {
+        sortAsc = !sortAsc;
+      } else {
+        sortCol = col;
+        sortAsc = true;
+      }
+      var div = document.getElementById('mes');
+      var m = getSelectedMonth();
+      fetch(API + '/finanzas/transacciones?mes=' + m.mes + '&anio=' + m.anio + '&limit=100').then(function(r){return r.json();}).then(function(trans) {
+        mesData = trans || [];
+        var html = div.innerHTML;
+        var tableStart = html.indexOf('<div class="section-title">Detalle');
+        if(tableStart > 0) {
+          html = html.substring(0, tableStart);
+          html += '<div class="section-title">Detalle de Transacciones</div>';
+          html += renderTable(mesData);
+          div.innerHTML = html;
+          
+        }
+      });
+    }
+    
+    function loadAnio() {
+      var div = document.getElementById('anio');
+      var yearSel = document.getElementById('yearSelect');
+      var anio = yearSel ? yearSel.value : '2026';
+      
+      div.innerHTML = '<div style="color:#64748b">Cargando año ' + anio + '...</div>';
+      
+      fetch(API + '/finanzas/reportes/anio?anio=' + anio)
+        .then(function(r){return r.json();})
+        .then(function(data) { transaccionesData = data;
+          var m = data.mensual || [];
+          var meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+          
+          var totalIngresos = 0;
+          var totalEgresos = 0;
+          m.forEach(function(x){ totalIngresos += x.ingresos; totalEgresos += x.egresos; });
+          
+          var html = '<div class="stats-grid">';
+          html += '<div class="stat-card"><div class="stat-label">Ingresos ' + anio + '</div><div class="stat-value positive">€' + totalIngresos.toLocaleString('es-ES') + '</div></div>';
+          html += '<div class="stat-card"><div class="stat-label">Gastos ' + anio + '</div><div class="stat-value negative">€' + totalEgresos.toLocaleString('es-ES') + '</div></div>';
+          html += '</div>';
+          
+          html += '<div class="section-title">Evolución Mensual</div><div class="cat-list">';
+          
+          m.forEach(function(x) {
+            var diff = x.ingresos - x.egresos;
+            var hasData = x.ingresos > 0 || x.egresos > 0;
+            html += '<div class="cat-item" style="opacity:' + (hasData ? 1 : 0.3) + '"><span>' + meses[x.mes-1] + '</span><span class="' + (diff >= 0 ? 'positive' : 'negative') + '">€' + diff.toLocaleString('es-ES') + '</span></div>';
+          });
+          html += '</div>';
+          
+          div.innerHTML = html;
+          
+        });
+    }
+    
+    function loadTrans() {
+      var div = document.getElementById('transacciones');
+      var m = getSelectedMonth();
+      
+      div.innerHTML = '<div style="color:#64748b">Cargando transacciones de ' + m.mes + '/' + m.anio + '...</div>';
+      
+      fetch(API + '/finanzas/transacciones?mes=' + m.mes + '&anio=' + m.anio + '&limit=50').then(function(r){return r.json();}).then(function(data) { transaccionesData = data; var html = '';
+        div.innerHTML = '<div class="section-title">Transacciones de ' + m.mes + '/' + m.anio + '</div>' + renderTable(data);
+      }).catch(function(e){ 
+        div.innerHTML = '<div style="color:#ef4444">Error: '+e.message+'</div>'; 
+      });
+    }
+    
+    
+
+    function generarAnalisis() {
+      var div = document.getElementById('analisisResult');
+      var loading = document.getElementById('analisisLoading');
+      div.innerHTML = '';
+      loading.style.display = 'block';
+      
+      var meses = parseInt(document.getElementById('mesesAnalisis').value);
+      var now = new Date();
+      var currentYear = now.getFullYear();
+      var currentMonth = now.getMonth() + 1;
+      
+      fetch(API + '/finanzas/dashboard')
+        .then(function(r){return r.json();})
+        .then(function(data) { transaccionesData = data;
+          loading.style.display = 'none';
+          
+          // Filter evolucion data for selected months
+          var filteredEvol = [];
+          var incTotal = 0, egrTotal = 0;
+          (data.evolucion || []).forEach(function(e) {
+            var monthsDiff = (currentYear - e.anio) * 12 + (currentMonth - e.mes);
+            if (monthsDiff < meses) {
+              filteredEvol.push(e);
+              if (e.tipo === 'ingreso') incTotal += parseFloat(e.total);
+              else egrTotal += parseFloat(e.total);
+            }
+          });
+          
+          var b = { ingresos: incTotal, egresos: egrTotal, balance: incTotal - egrTotal };
+          var cat = data.porCategoria || [];
+          
+          var h = '<div class="stats-grid" style="margin-top:20px">';
+          h += '<div class="stat-card"><div class="stat-label">Ingresos (' + meses + ' meses)</div><div class="stat-value positive">€' + b.ingresos.toLocaleString('es-ES') + '</div></div>';
+          h += '<div class="stat-card"><div class="stat-label">Gastos (' + meses + ' meses)</div><div class="stat-value negative">€' + b.egresos.toLocaleString('es-ES') + '</div></div>';
+          h += '<div class="stat-card"><div class="stat-label">Balance</div><div class="stat-value ' + (b.balance >= 0 ? 'positive' : 'negative') + '">€' + b.balance.toLocaleString('es-ES') + '</div></div>';
+          h += '</div>';
+          
+          h += '<div class="section-title" style="margin-top:25px">📊 Top Gastos</div><div class="cat-list">';
+          cat.filter(function(c){ return c.categoria !== 'Inversiones'; }).forEach(function(c) {
+            h += '<div class="cat-item"><span>' + c.categoria + '</span><span class="negative">€' + parseFloat(c.total).toLocaleString('es-ES') + '</span></div>';
+          });
+          h += '</div>';
+          
+          h += '<div class="section-title" style="margin-top:25px">💡 Recomendaciones</div>';
+          h += '<div class="card" style="background:#1e293b">';
+          h += '<p>• <strong>Hipoteca (73%):</strong> No reducible - gasto fijo</p>';
+          h += '<p>• <strong>Inversiones:</strong> No计入 gastos (€4,000 invertidos)</p>';
+          h += '<p>• <strong>Supermercado:</strong> Busca ofertas, marca blanca → -€50/mes</p>';
+          h += '<p>• <strong>Compras Online:</strong> Elimina suscripciones innecesarias → -€30/mes</p>';
+          h += '<p style="margin-top:15px"><strong>Objetivo:</strong> Ahorro potencial €80-100/mes (~€1,000/año)</p>';
+          h += '</div>';
+          
+          div.innerHTML = h;
+        })
+        .catch(function(e) {
+          loading.style.display = 'none';
+          div.innerHTML = '<div style="color:#ef4444">Error: ' + e.message + '</div>';
+        });
+    }
+
+    
+
+    function loadTransacciones() {
+      var div = document.getElementById('transaccionesList');
+      var m = getSelectedMonth();
+      
+      div.innerHTML = '<div style="color:#64748b">Cargando transacciones...</div>';
+      
+      fetch(API + '/finanzas/transacciones?mes=' + m.mes + '&anio=' + m.anio + '&limit=100')
+        .then(function(r){return r.json();})
+        .then(function(data) {
+          window.tData = data;
+          window.tSort = {col: 0, asc: true};
+          showTransacciones();
+        })
+        .catch(function(e) {
+          div.innerHTML = '<div style="color:#ef4444">Error: ' + e.message + '</div>';
+        });
+    }
+    
+    function showTransacciones() {
+      var data = window.tData || [];
+      var s = window.tSort;
+      
+      data.sort(function(a, b) {
+        var va, vb;
+        if (s.col === 0) { va = a.fecha; vb = b.fecha; }
+        else if (s.col === 1) { va = (a.descripcion||a.categoria||'').toLowerCase(); vb = (b.descripcion||b.categoria||'').toLowerCase(); }
+        else { va = parseFloat(a.monto); vb = parseFloat(b.monto); }
+        return s.asc ? (va < vb ? -1 : va > vb ? 1 : 0) : (va > vb ? -1 : va < vb ? 1 : 0);
+      });
+      
+      var h = '<table style="width:100%;border-collapse:collapse;margin-top:10px"><thead><tr style="background:#1e293b"><th style="padding:10px;cursor:pointer" onclick="setSort(0)">Fecha</th><th style="padding:10px;cursor:pointer" onclick="setSort(1)">Descripción</th><th style="padding:10px;cursor:pointer;text-align:right" onclick="setSort(2)">Importe</th><th style="padding:10px">Tipo</th></tr></thead><tbody>';
+      
+      data.forEach(function(t) {
+        var imp = parseFloat(t.monto);
+        var ing = t.tipo === 'ingreso';
+        h += '<tr style="border-bottom:1px solid #334155"><td style="padding:8px">' + t.fecha.substring(0,10) + '</td><td style="padding:8px">' + (t.descripcion||t.categoria||'') + '</td><td style="padding:8px;text-align:right;color:' + (ing?'#22c55e':'#ef4444') + '">' + (ing?'+€':'€') + Math.abs(imp).toLocaleString('es-ES') + '</td><td style="padding:8px">' + t.tipo + '</td></tr>';
+      });
+      
+      h += '</tbody></table>';
+      document.getElementById('transaccionesList').innerHTML = h;
+    }
+    
+    function setSort(col) {
+      if (window.tSort.col === col) window.tSort.asc = !window.tSort.asc;
+      else { window.tSort.col = col; window.tSort.asc = true; }
+      showTransacciones();
+    }
+
+    
+    var sortCol = 0;
+    var sortAsc = false;
+    var transaccionesData = [];
+    var sortCol = 0;
+    var sortAsc = false;
+    
+    function sortTransacciones(col) {
+      sortCol = col;
+      sortAsc = !sortAsc;
+      
+      // Sort the cached data
+      transaccionesData.sort(function(a, b) {
+        var va, vb;
+        if (col === 0) { va = a.fecha; vb = b.fecha; }
+        else if (col === 1) { va = a.descripcion || a.categoria || ''; vb = b.descripcion || b.categoria || ''; }
+        else { va = parseFloat(a.monto); vb = parseFloat(b.monto); }
+        
+        if (va < vb) return sortAsc ? -1 : 1;
+        if (va > vb) return sortAsc ? 1 : -1;
+        return 0;
+      });
+      
+      document.getElementById('transaccionesList').innerHTML = renderTransaccionesHTML();
+    }
+    
+    // removed duplicate
+      var html = '<table style="width:100%;border-collapse:collapse;margin-top:10px"><thead><tr style="background:#1e293b"><th style="padding:10px;text-align:left;cursor:pointer" onclick="sortTransacciones(0)">Fecha</th><th style="padding:10px;text-align:left;cursor:pointer" onclick="sortTransacciones(1)">Descripción</th><th style="padding:10px;text-align:right;cursor:pointer" onclick="sortTransacciones(2)">Importe</th><th style="padding:10px;text-align:left">Tipo</th></tr></thead><tbody>';
+      
+      transaccionesData.forEach(function(t) {
+        var importe = parseFloat(t.monto);
+        var esIngreso = t.tipo === 'ingreso';
+        html += '<tr style="border-bottom:1px solid #334155"><td style="padding:8px">' + t.fecha.substring(0,10) + '</td><td style="padding:8px">' + (t.descripcion || t.categoria || '') + '</td><td style="padding:8px;text-align:right;color:' + (esIngreso ? '#22c55e' : '#ef4444') + '">' + (esIngreso ? '+' : '-') + '€' + Math.abs(importe).toLocaleString('es-ES') + '</td><td style="padding:8px">' + t.tipo + '</td></tr>';
+      });
+      
+      html += '</tbody></table>';
+      div.innerHTML = html;
+    }
+
+    loadPeriods();
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📈 Trends</title>
+  <style>
+    body { font-family: system-ui; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    .btn { background: #22c55e; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; }
+    .section { background: #1e293b; border-radius: 16px; padding: 25px; margin-bottom: 20px; }
+    h2 { color: #22c55e; margin-bottom: 15px; }
+    .keyword { display: inline-block; background: #0f172a; padding: 8px 16px; border-radius: 20px; margin: 5px; }
+    .keyword .count { color: #22c55e; font-weight: bold; }
+    .creator { display: flex; justify-content: space-between; padding: 12px; background: #0f172a; border-radius: 8px; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>📈 Trends Analysis</h1>
+      <a href="/" class="back-btn">🏠</a>
+    </div>
+    
+    <button class="btn" onclick="load()">🔄 Refresh</button>
+    
+    <div class="section">
+      <h2>🔑 Palabras Clave</h2>
+      <div id="keywords">Loading...</div>
+    </div>
+    
+    <div class="section">
+      <h2>🏆 Top Creadores</h2>
+      <div id="creators">Loading...</div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    
+    function load() {
+      fetch(API + '/api/content-simple')
+        .then(r => r.json())
+        .then(data => {
+          // Keywords
+          var text = JSON.stringify(data).toLowerCase();
+          var keywords = ['claude', 'openai', 'gpt', 'ai', 'agent', 'mcp', 'cursor', 'python'];
+          var kwHtml = '';
+          keywords.forEach(kw => {
+            var count = (text.match(new RegExp(kw, 'g')) || []).length;
+            if (count > 0) {
+              kwHtml += '<span class="keyword">' + kw + ' <span class="count">' + count + '</span></span>';
+            }
+          });
+          document.getElementById('keywords').innerHTML = kwHtml || 'No data';
+          
+          // Top creators
+          var all = (data.tiktok || []).concat(data.youtube || []);
+          var creators = {};
+          all.forEach(v => {
+            var u = v.username || 'unknown';
+            creators[u] = (creators[u] || 0) + 1;
+          });
+          var sorted = Object.entries(creators).sort((a,b) => b[1] - a[1]).slice(0, 10);
+          var crHtml = sorted.map(c => '<div class="creator"><span>@' + c[0] + '</span><span>' + c[1] + ' videos</span></div>').join('');
+          document.getElementById('creators').innerHTML = crHtml || 'No data';
+        });
+    }
+    
+    load();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

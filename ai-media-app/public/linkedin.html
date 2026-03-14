@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💼 LinkedIn Creators</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: white; min-height: 100vh; padding: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    h1 { font-size: 1.8rem; background: linear-gradient(90deg, #0077b5, #00a0dc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .card { background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 16px; padding: 20px; border: 1px solid #334155; }
+    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; background: #0077b5; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; }
+    .name { font-size: 1.1rem; font-weight: 600; }
+    .title-text { font-size: 0.85rem; color: #94a3b8; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; margin-right: 8px; }
+    .badge-ai { background: #0077b520; color: #00a0dc; }
+    .badge-dev { background: #8b5cf620; color: #8b5cf6; }
+    .badge-active { background: #22c55e20; color: #22c55e; }
+    .badge-inactive { background: #64748b20; color: #64748b; }
+    .btn { background: #0077b5; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; margin-right: 6px; font-size: 0.85rem; }
+    .btn:hover { background: #005885; }
+    .btn-green { background: #22c55e; }
+    .btn-green:hover { background: #16a34a; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    .search-box { background: #1e293b; border: 1px solid #334155; padding: 12px 20px; border-radius: 8px; color: white; width: 300px; margin-bottom: 20px; }
+    .error { color: #ef4444; padding: 20px; text-align: center; }
+    .loading { color: #94a3b8; padding: 40px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <a href="/add-creator.html" style="background:#22c55e;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none">➕ Añadir Creador</a>
+    <h1>💼 LinkedIn Tech Creators</h1>
+    <a href="/" class="back-btn">🏠 Inicio</a>
+  </div>
+  
+  <input type="text" class="search-box" placeholder="🔍 Buscar..." onkeyup="filterCreators(this.value)">
+  
+  <div id="creators" class="loading">Cargando...</div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    
+    function loadCreators() {
+      fetch(API + '/api/creators/linkedin')
+        .then(function(res) { return res.json(); })
+        .then(function(creators) {
+          var html = '';
+          for (var i = 0; i < creators.length; i++) {
+            var c = creators[i];
+            var initials = c.display_name ? c.display_name.charAt(0) : c.username.charAt(0);
+            var badgeClass = (c.categoria || 'dev').toLowerCase().includes('ai') ? 'badge-ai' : 'badge-dev';
+            var activeClass = c.activo ? 'badge-active' : 'badge-inactive';
+            var activeText = c.activo ? 'Activo' : 'Inactivo';
+            
+            html += '<div class="card">';
+            html += '<div class="card-header"><div class="avatar">' + initials + '</div>';
+            html += '<div><div class="name">' + (c.display_name || c.username) + '</div>';
+            html += '<div class="title-text">' + (c.titulo || '') + '</div></div></div>';
+            html += '<span class="badge ' + badgeClass + '">' + (c.categoria || 'Tech') + '</span>';
+            html += '<span class="badge ' + activeClass + '">' + activeText + '</span>';
+            html += '<div style="margin-top:15px">';
+            html += '<button class="btn" onclick="visit(\'' + c.username + '\')">👁️ Ver</button>';
+            html += '<button class="btn btn-green" onclick="toggleCreator(\'' + c.id + '\')">' + (c.activo ? '⏸️' : '▶️') + '</button>';
+            html += '</div></div>';
+          }
+          document.getElementById('creators').innerHTML = html;
+        })
+        .catch(function(err) {
+          document.getElementById('creators').innerHTML = '<div class="error">Error: ' + err.message + '</div>';
+        });
+    }
+    
+    function visit(username) {
+      window.open('https://www.linkedin.com/in/' + username + '/', '_blank');
+    }
+    
+    function toggleCreator(id) {
+      fetch(API + '/api/creators/linkedin/' + id + '/toggle', { method: 'POST' })
+        .then(function() { loadCreators(); })
+        .catch(function(err) { alert('Error: ' + err.message); });
+    }
+    
+    function filterCreators(query) {
+      var cards = document.querySelectorAll('.card');
+      for (var i = 0; i < cards.length; i++) {
+        var name = cards[i].querySelector('.name').textContent.toLowerCase();
+        cards[i].style.display = name.indexOf(query.toLowerCase()) > -1 ? 'block' : 'none';
+      }
+    }
+    
+    loadCreators();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📚 Book Library - OpenClaw</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #14b8a6, #2dd4bf); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+    .stat-card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 20px; text-align: center; }
+    .stat-value { font-size: 2.5rem; font-weight: bold; color: #14b8a6; }
+    .stat-label { color: #64748b; font-size: 0.85rem; }
+    .form-card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; margin-bottom: 20px; }
+    .form-input { background: #0a0a0f; border: 1px solid #2a2a3e; color: white; padding: 12px 16px; border-radius: 8px; width: 100%; margin-bottom: 10px; }
+    .form-select { background: #0a0a0f; border: 1px solid #2a2a3e; color: white; padding: 12px 16px; border-radius: 8px; width: 100%; }
+    .form-btn { background: #14b8a6; color: #000; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; margin-top: 10px; }
+    .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }
+    .book-card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 20px; border: 1px solid #2a2a3e; }
+    .book-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 5px; }
+    .book-author { color: #64748b; font-size: 0.9rem; margin-bottom: 10px; }
+    .book-status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; margin-bottom: 10px; }
+    .status-reading { background: #3b82f620; color: #3b82f6; }
+    .status-read { background: #22c55e20; color: #22c55e; }
+    .status-want { background: #f59e0b20; color: #f59e0b; }
+    .rating { color: #fbbf24; font-size: 1.2rem; }
+    .book-actions { margin-top: 15px; display: flex; gap: 10px; }
+    .action-btn { background: #334155; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+    .action-btn:hover { background: #475569; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+    .filter-btns { display: flex; gap: 10px; margin-bottom: 20px; }
+    .filter-btn { background: #1a1a2e; color: #94a3b8; border: 1px solid #2a2a3e; padding: 8px 16px; border-radius: 20px; cursor: pointer; }
+    .filter-btn.active { background: #14b8a6; color: #000; border-color: #14b8a6; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>📚 Book Library</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="stats-grid" id="statsGrid"></div>
+    
+    <div class="form-card">
+      <h3 style="color:#14b8a6;margin-bottom:15px">➕ Añadir Libro</h3>
+      <input type="text" id="bookTitle" class="form-input" placeholder="Título del libro">
+      <input type="text" id="bookAuthor" class="form-input" placeholder="Autor">
+      <select id="bookStatus" class="form-select">
+        <option value="want_to_read">Quiero leer</option>
+        <option value="reading">Leyendo</option>
+        <option value="read">Leído</option>
+      </select>
+      <button class="form-btn" onclick="addBook()">Añadir Libro</button>
+    </div>
+    
+    <div class="filter-btns">
+      <button class="filter-btn active" onclick="filterBooks('all')">Todos</button>
+      <button class="filter-btn" onclick="filterBooks('reading')">Leyendo</button>
+      <button class="filter-btn" onclick="filterBooks('read')">Leídos</button>
+      <button class="filter-btn" onclick="filterBooks('want_to_read')">Quiero leer</button>
+    </div>
+    
+    <div class="books-grid" id="booksGrid"></div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    let allBooks = [];
+    let currentFilter = 'all';
+    
+    function loadBooks() {
+      fetch(API + '/books/list')
+        .then(r => r.json())
+        .then(data => {
+          allBooks = data.books;
+          renderBooks();
+        });
+    }
+    
+    function loadStats() {
+      fetch(API + '/books/stats')
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card"><div class="stat-value">${data.total}</div><div class="stat-label">Total Libros</div></div>
+            <div class="stat-card"><div class="stat-value">${data.read}</div><div class="stat-label">Leídos</div></div>
+            <div class="stat-card"><div class="stat-value">${data.reading}</div><div class="stat-label">Leyendo</div></div>
+            <div class="stat-card"><div class="stat-value">${data.avgRating.toFixed(1)}</div><div class="stat-label">★ Nota Media</div></div>
+          `;
+        });
+    }
+    
+    function renderBooks() {
+      const books = currentFilter === 'all' ? allBooks : allBooks.filter(b => b.status === currentFilter);
+      
+      document.getElementById('booksGrid').innerHTML = books.map(b => `
+        <div class="book-card">
+          <div class="book-title">${b.title}</div>
+          <div class="book-author">${b.author}</div>
+          <span class="book-status status-${b.status === 'reading' ? 'reading' : b.status === 'read' ? 'read' : 'want'}">
+            ${b.status === 'reading' ? '📖 Leyendo' : b.status === 'read' ? '✅ Leído' : '📚 Quiero leer'}
+          </span>
+          <div class="rating">${'★'.repeat(b.rating)}${'☆'.repeat(5-b.rating)}</div>
+          <div class="book-actions">
+            <button class="action-btn" onclick="updateStatus(${b.id}, 'reading')">📖</button>
+            <button class="action-btn" onclick="updateStatus(${b.id}, 'read')">✅</button>
+            <button class="action-btn" onclick="deleteBook(${b.id})">🗑️</button>
+          </div>
+        </div>
+      `).join('') || '<p style="color:#64748b">No hay libros</p>';
+    }
+    
+    function filterBooks(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      renderBooks();
+    }
+    
+    function addBook() {
+      const title = document.getElementById('bookTitle').value;
+      const author = document.getElementById('bookAuthor').value;
+      const status = document.getElementById('bookStatus').value;
+      
+      fetch(API + '/books/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, author, status })
+      }).then(() => {
+        document.getElementById('bookTitle').value = '';
+        document.getElementById('bookAuthor').value = '';
+        loadBooks();
+        loadStats();
+      });
+    }
+    
+    function updateStatus(id, status) {
+      fetch(API + '/books/update?id=' + id, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      }).then(() => loadBooks());
+    }
+    
+    function deleteBook(id) {
+      fetch(API + '/books/delete?id=' + id, { method: 'POST' }).then(() => loadBooks());
+    }
+    
+    loadBooks();
+    loadStats();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📂 Categorías - OpenClaw</title>
+  <style>
+    * { margin:0; padding:0; box-sizing: border-box; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 25px 40px; }
+    .header h1 { font-size: 1.8rem; background: linear-gradient(90deg, #22c55e, #10b981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 25px 40px; max-width: 1000px; }
+    .card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 12px; padding: 20px; border: 1px solid #2a2a3e; margin-bottom: 20px; }
+    .form-row { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+    .form-input, .form-select { flex: 1; min-width: 150px; background: #0a0a0f; border: 1px solid #2a2a3e; color: white; padding: 12px; border-radius: 8px; }
+    .form-btn { background: #22c55e; color: #000; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .form-btn:hover { background: #16a34a; }
+    .form-btn.danger { background: #ef4444; color: white; }
+    .form-btn.secondary { background: #334155; color: white; }
+    .form-btn.small { padding: 8px 12px; font-size: 0.85rem; }
+    .back-btn { background: #334155; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; display: inline-block; margin-bottom: 15px; margin-right: 10px; }
+    .info { background: #1a1a2e; padding: 15px; border-radius: 8px; margin-bottom: 20px; color: #94a3b8; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #2a2a3e; }
+    th { color: #64748b; font-size: 0.85rem; }
+    .cat-icon { font-size: 1.2rem; margin-right: 8px; }
+    .cat-color { width: 16px; height: 16px; border-radius: 50%; display: inline-block; margin-right: 8px; vertical-align: middle; }
+    .result { padding: 12px; border-radius: 8px; margin-top: 10px; }
+    .result.ok { background: #22c55e20; color: #22c55e; }
+    .result.error { background: #ef444420; color: #ef4444; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab { background: #1a1a2e; color: #94a3b8; border: 1px solid #2a2a3e; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+    .tab.active { background: #22c55e; color: white; border-color: #22c55e; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-ingreso { background: #22c55e20; color: #22c55e; }
+    .badge-egreso { background: #ef444420; color: #ef4444; }
+    .positive { color: #22c55e; }
+    .negative { color: #ef4444; }
+  
+    @media (max-width: 768px) {
+      .header { padding: 15px; }
+      .content { padding: 15px; }
+      .form-group { margin-bottom: 15px; }
+      input, select, textarea { width: 100%; }
+      .form-btn { width: 100%; }
+      table { font-size: 0.8rem; }
+      th, td { padding: 8px 4px; }
+    }
+
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>📂 Gestión de Categorías</h1>
+  </div>
+  <div class="content">
+    <a href="/login.html" onclick="localStorage.removeItem('auth'); localStorage.removeItem('user');" class="back-btn" style="background:#ef4444">Cerrar</a> <a href="/finanzas.html" class="back-btn">← Volver</a>
+    
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('categorias')">🏷️ Categorías</button>
+      <button class="tab" onclick="showTab('reglas')">⚡ Reglas</button>
+      <button class="tab" onclick="showTab('transacciones')">📝 Transacciones</button>
+    </div>
+    
+    <!-- TAB CATEGORÍAS -->
+    <div id="tab-categorias" class="tab-content active">
+      <div class="card">
+        <h3 style="margin-bottom:15px">➕ Nueva Categoría</h3>
+        <div class="form-row">
+          <input type="text" id="catNombre" class="form-input" placeholder="Nombre">
+          <select id="catTipo" class="form-select" style="max-width:150px">
+            <option value="egreso">Gasto</option>
+            <option value="ingreso">Ingreso</option>
+          </select>
+          <input type="text" id="catIcono" class="form-input" style="max-width:80px" placeholder="Icono" value="📦">
+          <input type="color" id="catColor" value="#22c55e" style="width:50px;height:40px;cursor:pointer">
+          <button class="form-btn" onclick="addCategory()">Crear</button>
+        </div>
+        <div id="catResult"></div>
+      </div>
+      
+      <div class="card">
+        <h3 style="margin-bottom:15px">🏷️ Mis Categorías</h3>
+        <div id="categoriasList">Cargando...</div>
+      </div>
+    </div>
+    
+    <!-- TAB REGLAS -->
+    <div id="tab-reglas" class="tab-content">
+      <div class="info">
+        <b>📌 Reglas automáticas:</b> Crea reglas para categorizar transacciones automáticamente basándote en palabras clave.
+      </div>
+      
+      <div class="card">
+        <h3 style="margin-bottom:15px">⚡ Nueva Regla</h3>
+        <div class="form-row">
+          <input type="text" id="ruleKeyword" class="form-input" placeholder="Palabra (ej: MERCADONA)">
+          <span style="color:#64748b">→</span>
+          <select id="ruleCategory" class="form-select">
+            <option value="">Selecciona categoría...</option>
+          </select>
+          <button class="form-btn" onclick="addRule()">Agregar</button>
+        </div>
+        <div id="ruleResult"></div>
+      </div>
+      
+      <div class="card">
+        <h3 style="margin-bottom:15px">📋 Reglas Existentes</h3>
+        <div id="rulesList">Cargando...</div>
+      </div>
+      
+      <div class="card">
+        <h3 style="margin-bottom:15px">🔄 Aplicar Reglas Automáticamente</h3>
+        <p style="color:#94a3b8;margin-bottom:15px">Aplica todas las reglas a las transacciones sin categorizar</p>
+        <button class="form-btn secondary" onclick="applyRules()">Aplicar Reglas</button>
+        <div id="applyResult"></div>
+      </div>
+    </div>
+    
+    <!-- TAB TRANSACCIONES -->
+    <div id="tab-transacciones" class="tab-content">
+      <div class="card">
+        <h3 style="margin-bottom:15px">📝 Asignación Manual</h3>
+        <p style="color:#94a3b8;margin-bottom:15px">Selecciona transacciones y asígnales una categoría</p>
+        
+        <div class="form-row">
+          <select id="bulkCategory" class="form-select">
+            <option value="">Selecciona categoría...</option>
+          </select>
+          <button class="form-btn" onclick="applyBulkCategory()">✓ Aplicar a Seleccionados</button>
+        </div>
+        
+        <div id="transList">Cargando...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var API = 'http://212.227.107.120:3001/api';
+    var categorias = [];
+    var selectedIds = [];
+    
+    function showTab(tab) {
+      document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+      document.querySelectorAll('.tab-content').forEach(function(t){t.classList.remove('active');});
+      event.target.classList.add('active');
+      document.getElementById('tab-' + tab).classList.add('active');
+    }
+    
+    // CATEGORÍAS
+    function loadCategorias() {
+      fetch(API + '/finanzas/categorias')
+        .then(function(r){return r.json();})
+        .then(function(data) {
+          categorias = data;
+          
+          // Update dropdowns
+          var opts = '<option value="">Selecciona categoría...</option>';
+          data.forEach(function(c) {
+            opts += '<option value="' + c.nombre + '">' + c.icono + ' ' + c.nombre + '</option>';
+          });
+          document.getElementById('ruleCategory').innerHTML = opts;
+          document.getElementById('bulkCategory').innerHTML = opts;
+          
+          // Render list
+          var html = '<table><thead><tr><th>Icono</th><th>Nombre</th><th>Tipo</th><th>Color</th><th></th></tr></thead><tbody>';
+          data.forEach(function(c) {
+            html += '<tr>';
+            html += '<td><span class="cat-icon">' + c.icono + '</span></td>';
+            html += '<td>' + c.nombre + '</td>';
+            html += '<td><span class="badge badge-' + c.tipo + '">' + (c.tipo === 'ingreso' ? 'Ingreso' : 'Gasto') + '</span></td>';
+            html += '<td><span class="cat-color" style="background:' + c.color + '"></span></td>';
+            html += '<td><button class="form-btn small secondary" onclick="editCategory(' + c.id + ', \'' + c.nombre + '\', \'' + c.tipo + '\', \'' + c.icono + '\', \'' + c.color + '\')">✏️</button> <button class="form-btn small danger" onclick="deleteCategory(' + c.id + ')">🗑️</button></td>';
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          document.getElementById('categoriasList').innerHTML = html;
+        });
+    }
+    
+    function addCategory() {
+      var nombre = document.getElementById('catNombre').value.trim();
+      var tipo = document.getElementById('catTipo').value;
+      var icono = document.getElementById('catIcono').value || '📦';
+      var color = document.getElementById('catColor').value;
+      
+      if(!nombre) {
+        document.getElementById('catResult').innerHTML = '<div class="result error">Escribe un nombre</div>';
+        return;
+      }
+      
+      fetch(API + '/finanzas/categorias', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nombre: nombre, tipo: tipo, icono: icono, color: color})
+      }).then(function(r){return r.json();})
+      .then(function(data) {
+        document.getElementById('catResult').innerHTML = '<div class="result ok">✅ Categoría creada</div>';
+        document.getElementById('catNombre').value = '';
+        loadCategorias();
+      });
+    }
+    
+    function deleteCategory(id) {
+      if(!confirm('¿Eliminar esta categoría?')) return;
+      fetch(API + '/finanzas/categorias/' + id, {method: 'DELETE'})
+      .then(function(){ loadCategorias(); });
+    }
+
+    function editCategory(id, nombre, tipo, icono, color) {
+      var newNombre = prompt('Nuevo nombre:', nombre);
+      if(!newNombre || newNombre === nombre) return;
+      
+      fetch(API + '/finanzas/categorias/' + id, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nombre: newNombre, tipo: tipo, icono: icono, color: color})
+      }).then(function(r){return r.json();}).then(function(){
+        loadCategorias();
+      }).catch(function(e){ alert('Error: ' + e.message); });
+    }
+    
+    // REGLAS
+    function loadRules() {
+      fetch(API + '/finanzas/categorias-reglas')
+        .then(function(r){return r.json();})
+        .then(function(data) {
+          if(data.length === 0) {
+            document.getElementById('rulesList').innerHTML = '<p style="color:#64748b">No hay reglas. Crea una para automatizar la categorización.</p>';
+            return;
+          }
+          var html = '<table><thead><tr><th>Palabra clave</th><th>→ Categoría</th><th></th></tr></thead><tbody>';
+          data.forEach(function(r) {
+            html += '<tr>';
+            html += '<td style="color:#f59e0b;font-weight:600">' + r.keyword + '</td>';
+            html += '<td>' + r.categoria + '</td>';
+            html += '<td><button class="form-btn small secondary" onclick="editRule(' + r.id + ', \'' + r.keyword + '\', \'' + r.categoria + '\', \'' + r.tipo + '\')">✏️</button> <button class="form-btn small danger" onclick="deleteRule(' + r.id + ')">✕</button></td>';
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          document.getElementById('rulesList').innerHTML = html;
+        });
+    }
+    
+    function addRule() {
+      var keyword = document.getElementById('ruleKeyword').value.trim();
+      var categoria = document.getElementById('ruleCategory').value;
+      
+      if(!keyword || !categoria) {
+        document.getElementById('ruleResult').innerHTML = '<div class="result error">Completa ambos campos</div>';
+        return;
+      }
+      
+      fetch(API + '/finanzas/categorias-reglas', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({keyword: keyword, categoria: categoria})
+      }).then(function() {
+        document.getElementById('ruleResult').innerHTML = '<div class="result ok">✅ Regla creada</div>';
+        document.getElementById('ruleKeyword').value = '';
+        loadRules();
+      });
+    }
+    
+    function deleteRule(id) {
+      fetch(API + '/finanzas/categorias-reglas/' + id, {method: 'DELETE'})
+      .then(function(){ loadRules(); });
+    }
+
+    function editRule(id, keyword, categoria, tipo) {
+      var newKeyword = prompt("Nueva palabra clave:", keyword);
+      if(!newKeyword) return;
+      var newCategoria = prompt("Nueva categoría:", categoria);
+      if(!newCategoria) return;
+      
+      fetch(API + "/finanzas/categorias-reglas/" + id, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({keyword: newKeyword, categoria: newCategoria, tipo: tipo})
+      }).then(function(r){return r.json();}).then(function(){
+        loadRules();
+      }).catch(function(e){ alert("Error: " + e.message); });
+    }
+    
+    function applyRules() {
+      document.getElementById('applyResult').innerHTML = '<div class="result" style="background:#f59e0b20;color:#f59e0b">⏳ Aplicando reglas...</div>';
+      
+      fetch(API + '/finanzas/categorizar-auto', {method: 'POST'})
+      .then(function(r){return r.json();})
+      .then(function(data) {
+        document.getElementById('applyResult').innerHTML = '<div class="result ok">✅ ' + data.actualizados + ' transacciones categorizadas automáticamente</div>';
+        loadTransacciones();
+      });
+    }
+    
+    // TRANSACCIONES - MANUAL
+    function loadTransacciones() {
+      fetch(API + '/finanzas/transacciones?limit=100')
+        .then(function(r){return r.json();})
+        .then(function(data) {
+          // Show transactions without category or with "Otros"
+          var uncat = data.filter(function(t){ return t.categoria === 'Otros' || !t.categoria; });
+          
+          if(uncat.length === 0) {
+            document.getElementById('transList').innerHTML = '<p style="color:#22c55e">✓ Todas las transacciones están categorizadas</p>';
+            return;
+          }
+          
+          var html = '<table><thead><tr>';
+          html += '<th><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>';
+          html += '<th>Fecha</th><th>Descripción</th><th>Monto</th><th>Categoría</th>';
+          html += '</tr></thead><tbody>';
+          
+          uncat.slice(0,50).forEach(function(t) {
+            var isSelected = selectedIds.indexOf(t.id) > -1;
+            html += '<tr>';
+            html += '<td><input type="checkbox" class="trans-check" value="' + t.id + '" ' + (isSelected ? 'checked' : '') + ' onchange="toggleSelect(' + t.id + ')"></td>';
+            html += '<td>' + t.fecha.substring(0,10) + '</td>';
+            html += '<td>' + (t.descripcion || '-').substring(0,25) + '</td>';
+            html += '<td class="' + (t.tipo === 'ingreso' ? 'positive' : 'negative') + '">€' + parseFloat(t.monto).toLocaleString('es-ES') + '</td>';
+            html += '<td style="color:#f59e0b">' + (t.categoria || 'Sin categoría') + '</td>';
+            html += '</tr>';
+          });
+          
+          html += '</tbody></table>';
+          if(uncat.length > 50) html += '<p style="color:#64748b;margin-top:10px">...y ' + (uncat.length - 50) + ' más</p>';
+          document.getElementById('transList').innerHTML = html;
+        });
+    }
+    
+    function toggleSelect(id) {
+      var idx = selectedIds.indexOf(id);
+      if(idx > -1) {
+        selectedIds.splice(idx, 1);
+      } else {
+        selectedIds.push(id);
+      }
+      updateSelectAll();
+    }
+    
+    function toggleAll(cb) {
+      var checks = document.querySelectorAll('.trans-check');
+      checks.forEach(function(c) {
+        c.checked = cb.checked;
+        var id = parseInt(c.value);
+        if(cb.checked && selectedIds.indexOf(id) === -1) {
+          selectedIds.push(id);
+        } else if(!cb.checked) {
+          selectedIds = selectedIds.filter(function(i){return i !== id;});
+        }
+      });
+    }
+    
+    function updateSelectAll() {
+      var checks = document.querySelectorAll('.trans-check');
+      var all = Array.from(checks).every(function(c){return c.checked;});
+      var some = Array.from(checks).some(function(c){return c.checked;});
+      var sa = document.getElementById('selectAll');
+      if(sa) {
+        sa.checked = all;
+        sa.indeterminate = some && !all;
+      }
+    }
+    
+    function applyBulkCategory() {
+      var categoria = document.getElementById('bulkCategory').value;
+      
+      if(!categoria) {
+        alert('Selecciona una categoría');
+        return;
+      }
+      
+      if(selectedIds.length === 0) {
+        alert('Selecciona al menos una transacción');
+        return;
+      }
+      
+      if(!confirm('¿Aplicar "' + categoria + '" a ' + selectedIds.length + ' transacciones?')) return;
+      
+      var promises = selectedIds.map(function(id) {
+        return fetch(API + '/finanzas/transacciones/' + id, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({categoria: categoria})
+        });
+      });
+      
+      Promise.all(promises).then(function() {
+        alert('✅ ' + selectedIds.length + ' transacciones actualizadas');
+        selectedIds = [];
+        loadTransacciones();
+      });
+    }
+    
+    // Initialize
+    loadCategorias();
+    loadRules();
+    loadTransacciones();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

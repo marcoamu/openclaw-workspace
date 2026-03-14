@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor de Transcripciones</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#fff;padding:20px}
+h1{margin-bottom:20px}
+.stats{display:flex;gap:20px;margin-bottom:30px;flex-wrap:wrap}
+.stat{background:#1e293b;padding:20px;border-radius:12px;text-align:center}
+.stat-value{font-size:2rem;font-weight:bold;color:#22c55e}
+.stat-label{color:#64748b}
+.filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filters select{background:#1e293b;color:#fff;border:1px solid #334155;padding:10px;border-radius:8px}
+table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:12px;overflow:hidden}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #334155}
+th{background:#0f172a;color:#64748b}
+.btn{padding:8px 16px;border-radius:6px;border:none;cursor:pointer;background:#8b5cf6;color:#fff}
+.btn-sm{background:#334155;color:#fff;padding:4px 8px;border:none;border-radius:4px}
+.loading{text-align:center;padding:40px;color:#64748b}
+.platform-tiktok{color:#ff0050}
+.platform-youtube{color:#f00}
+.platform-linkedin{color:#0077b5}
+</style>
+</head>
+<body>
+<h1>Gestor de Transcripciones</h1>
+<div class="stats">
+<div class="stat"><div class="stat-value" id="total">0</div><div class="stat-label">Total</div></div>
+<div class="stat"><div class="stat-value" id="tiktok">0</div><div class="stat-label">TikTok</div></div>
+<div class="stat"><div class="stat-value" id="youtube">0</div><div class="stat-label">YouTube</div></div>
+<div class="stat"><div class="stat-value" id="linkedin">0</div><div class="stat-label">LinkedIn</div></div>
+</div>
+<div class="filters">
+<select id="platformFilter" onchange="loadContent()">
+<option value="all">Todas</option>
+<option value="tiktok">TikTok</option>
+<option value="youtube">YouTube</option>
+<option value="linkedin">LinkedIn</option>
+</select>
+<button class="btn" onclick="loadContent()">Actualizar</button>
+</div>
+<table>
+<thead><tr><th>Fecha</th><th>Plataforma</th><th>Creador</th><th>Titulo</th><th>Acciones</th></tr></thead>
+<tbody id="tableBody"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody>
+</table>
+<script>
+var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+var allContent = [];
+
+function loadContent() {
+  document.getElementById('tableBody').innerHTML = '<tr><td colspan="5" class="loading">Cargando...</td></tr>';
+  fetch(API + '/api/content').then(function(r){return r.json()}).then(function(data){
+    var tt = data.tiktok || [], yt = data.youtube || [], li = data.linkedin || [];
+    tt.forEach(function(c){c.plataforma='tiktok'});
+    yt.forEach(function(c){c.plataforma='youtube'});
+    li.forEach(function(c){c.plataforma='linkedin'});
+    allContent = tt.concat(yt).concat(li);
+    document.getElementById('total').textContent = allContent.length;
+    document.getElementById('tiktok').textContent = tt.length;
+    document.getElementById('youtube').textContent = yt.length;
+    document.getElementById('linkedin').textContent = li.length;
+    renderTable();
+  }).catch(function(e){
+    document.getElementById('tableBody').innerHTML = '<tr><td colspan="5" class="loading">Error: '+e.message+'</td></tr>';
+  });
+}
+
+function renderTable() {
+  var platform = document.getElementById('platformFilter').value;
+  var filtered = platform === 'all' ? allContent : allContent.filter(function(c){return c.plataforma === platform});
+  if(filtered.length === 0){
+    document.getElementById('tableBody').innerHTML = '<tr><td colspan="5" class="loading">Sin contenido</td></tr>';
+    return;
+  }
+  var html = '';
+  filtered.forEach(function(c){
+    var date = new Date(c.fecha_extraccion || c.created_at).toLocaleDateString('es-ES');
+    var platIcon = c.plataforma === 'tiktok' ? 'TikTok' : c.plataforma === 'youtube' ? 'YouTube' : 'LinkedIn';
+    var platClass = 'platform-' + c.plataforma;
+    html += '<tr>';
+    html += '<td>' + date + '</td>';
+    html += '<td class="' + platClass + '">' + platIcon + '</td>';
+    html += '<td>' + (c.creator_name || '-') + '</td>';
+    html += '<td>' + (c.titulo || c.title || '-').substring(0,50) + '</td>';
+    html += '<td><button class="btn-sm" onclick="transcribe(\''+c.id+'\')">Transcribir</button> <button class="btn-sm" style="background:#ef4444" onclick="deleteContent(\''+c.id+'\',\''+c.plataforma+'\')">X</button></td>';
+    html += '</tr>';
+  });
+  document.getElementById('tableBody').innerHTML = html;
+}
+
+function transcribe(id) {
+  alert('Transcribir: ' + id);
+}
+
+function deleteContent(id, platform) {
+  if(!confirm('Eliminar?')) return;
+  var url = API + '/api/content/' + id + '?platform=' + platform;
+  fetch(url, {method:'DELETE'}).then(function(){loadContent()}).catch(function(e){alert('Error: '+e.message)});
+}
+
+loadContent();
+</script>
+</body>
+</html>

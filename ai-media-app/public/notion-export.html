@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📓 Export to Notion</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 700px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #fff; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .info { background: #1e293b; border-radius: 12px; padding: 30px; text-align: center; }
+    .info-icon { font-size: 3rem; margin-bottom: 15px; }
+    .info h2 { margin-bottom: 15px; }
+    .info p { color: #94a3b8; line-height: 1.8; }
+    
+    .setup { background: #0f172a; border-radius: 8px; padding: 20px; margin-top: 20px; font-family: monospace; color: #22c55e; text-align: left; }
+    
+    .btn { background: #fff; color: #000; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📓 Export to Notion</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div class="info">
+      <div class="info-icon">📓</div>
+      <h2>Notion Integration</h2>
+      <p>Exporta tus investigaciones directamente a Notion como páginas.</p>
+      <p>Para usar esta función necesitas:</p>
+      
+      <div class="setup">
+1. Crear cuenta en Notion (notion.so)
+2. Ir a: https://www.notion.so/my-integrations
+3. Crear nueva integración
+4. Obtener Internal Integration Token
+5. Compartir una página con la integración
+6. Pegar el token aquí
+      </div>
+      
+      <button class="btn" onclick="alert('Configura NOTION_API_KEY en las variables de entorno')">
+        🔗 Conectar Notion
+      </button>
+    </div>
+  </div>
+</body>
+</html>

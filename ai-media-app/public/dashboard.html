@@ -1,177 +1,18 @@
 <!DOCTYPE html>
-<html lang="es">
+<html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - VPSMoncly</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #fff; min-height: 100vh; }
-    .header { background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 30px; text-align: center; }
-    .header h1 { font-size: 2rem; margin-bottom: 10px; }
-    .header p { opacity: 0.9; }
-    .nav { display: flex; gap: 10px; padding: 20px; background: #12121a; justify-content: center; flex-wrap: wrap; }
-    .nav a { color: #888; text-decoration: none; padding: 12px 24px; border-radius: 8px; background: #1a1a25; transition: all 0.2s; }
-    .nav a:hover, .nav a.active { background: #2a2a3a; color: #fff; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-    .card { background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; padding: 25px; transition: all 0.2s; }
-    .card:hover { border-color: #3a3a4a; }
-    .card h3 { font-size: 1.1rem; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
-    .card .icon { font-size: 1.5rem; }
-    .card a { display: inline-block; margin-top: 15px; color: #6366f1; text-decoration: none; }
-    .card a:hover { text-decoration: underline; }
-    .status { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
-    .status.up { background: #22c55e; }
-    .status.down { background: #ef4444; }
-    .agents { margin-top: 40px; }
-    .agents h2 { margin-bottom: 20px; font-size: 1.5rem; }
-    .agent-card { background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 20px; margin-bottom: 15px; }
-    .agent-card .name { font-weight: 600; margin-bottom: 5px; }
-    .agent-card .role { color: #888; font-size: 0.9rem; }
-    
-    /* Sections */
-    #dashboard, #research, #agents, #finance { display: block; padding-top: 20px; }
-    @media (max-width: 768px) {
-      .header h1 { font-size: 1.5rem; }
-      .grid { grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>🎛️ Mission Control</h1>
-    <p>VPSMoncly - Panel de Control</p>
-  </div>
-  
-  <nav class="nav">
-    <a href="#dashboard" class="active" onclick="showSection('dashboard')">📊 Dashboard</a>
-    <a href="#research" onclick="showSection('research')">🔬 Research</a>
-    <a href="#agents" onclick="showSection('agents')">🤖 Agentes</a>
-    <a href="#finance" onclick="showSection('finance')">📈 Finanzas</a>
-  </nav>
-  
-  <div class="container">
-    <!-- Dashboard Section -->
-    <div id="dashboard">
-      <div class="grid">
-        <div class="card">
-          <h3><span class="icon">🎨</span> AI Media App</h3>
-          <p>Gestión de generaciones de imagen y video</p>
-          <span class="status up"></span> Activo<br>
-          <a href="http://212.227.107.120:4000/" target="_blank">→ Abrir</a>
-        </div>
-        
-        <div class="card">
-          <h3><span class="icon">📄</span> Cronología Iran</h3>
-          <p>Presentación visual del conflicto</p>
-          <span class="status up"></span> Activo<br>
-          <a href="http://212.227.107.120:4000/iran-conflict.html" target="_blank">→ Abrir</a>
-        </div>
-        
-        <div class="card">
-          <h3><span class="icon">🔬</span> Research DB</h3>
-          <p>Base de datos de investigaciones</p>
-          <span class="status up"></span> 584+ registros<br>
-          <a href="http://212.227.107.120:4000/research.html" target="_blank">→ ER Diagram</a>
-          <a href="http://212.227.107.120:4000/research.html" target="_blank">→ Ver Datos</a>
-        </div>
-        
-        <div class="card">
-          <h3><span class="icon">📈</span> Financial</h3>
-          <p>Análisis de mercados</p>
-          <span class="status up"></span> Actualizado<br>
-          <a href="http://212.227.107.120:4000/research.html?filter=finance" target="_blank">→ Ver Análisis</a>
-        </div>
-      </div>
-    </div>
-    
-    <!-- Research Section -->
-    <div id="research" style="display:none;">
-      <h2 style="margin-bottom: 20px;">🔬 Research Database</h2>
-      <div class="grid">
-        <div class="card">
-          <h3><span class="icon">📚</span> Base de Datos</h3>
-          <p>584 investigaciones guardadas</p>
-          <a href="http://212.227.107.120:4000/research.html" target="_blank">→ Abrir Research</a>
-        </div>
-        <div class="card">
-          <h3><span class="icon">📄</span> PDFs</h3>
-          <p>Exportaciones semanales</p>
-          <a href="http://212.227.107.120:4000/" target="_blank">→ Ver PDFs</a>
-        </div>
-      </div>
-    </div>
-    
-    <!-- Agents Section -->
-    <div id="agents" style="display:none;">
-      <h2 style="margin-bottom: 20px;">🤖 Agentes Especializados</h2>
-      
-      <div class="agent-card">
-        <div class="name">📚 Research Agent</div>
-        <div class="role">Investigaciones, búsqueda, análisis</div>
-      </div>
-      
-      <div class="agent-card">
-        <div class="name">📈 Finance Agent</div>
-        <div class="role">Bolsa, crypto, commodities, análisis financiero</div>
-      </div>
-      
-      <div class="agent-card">
-        <div class="name">🎨 Frontend Agent</div>
-        <div class="role">UI/UX, responsive, accesibilidad, componentes</div>
-      </div>
-      
-      <div class="agent-card">
-        <div class="name">⚙️ Backend Agent</div>
-        <div class="role">APIs, DB, Docker, servidor</div>
-      </div>
-    </div>
-    
-    <!-- Finance Section -->
-    <div id="finance" style="display:none;">
-      <h2 style="margin-bottom: 20px;">📈 Finanzas</h2>
-      <div class="grid">
-        <div class="card">
-          <h3><span class="icon">📊</span> Research Financiero</h3>
-          <p>98 investigaciones de mercados</p>
-          <a href="http://212.227.107.120:4000/research.html?filter=finance" target="_blank">→ Ver</a>
-        </div>
-        <div class="card">
-          <h3><span class="icon">🪙</span> Crypto</h3>
-          <p>Bitcoin, Ethereum análisis</p>
-          <a href="http://212.227.107.120:4000/research.html?filter=crypto" target="_blank">→ Ver</a>
-        </div>
-        <div class="card">
-          <h3><span class="icon">🪙</span> Bolsa</h3>
-          <p>NASDAQ, AAPL, tech stocks</p>
-          <a href="http://212.227.107.120:4000/research.html?filter=stock" target="_blank">→ Ver</a>
-        </div>
-      </div>
-    </div>
-  </div>
-  
+  <title>Dashboard</title>
   <script>
-    function showSection(id) {
-      // Hide all
-      document.getElementById('dashboard').style.display = 'none';
-      document.getElementById('research').style.display = 'none';
-      document.getElementById('agents').style.display = 'none';
-      document.getElementById('finance').style.display = 'none';
-      
-      // Show selected
-      document.getElementById(id).style.display = 'block';
-      
-      // Update nav
-      document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
-      event.target.classList.add('active');
-    }
-    
-    // Check hash on load
-    if (window.location.hash) {
-      showSection(window.location.hash.substring(1));
+    // Check auth
+    if (!localStorage.getItem('auth')) {
+      window.location.href = '/login.html';
+    } else {
+      window.location.href = '/finanzas.html';
     }
   </script>
+</head>
+<body>
+  <p>Redirecting...</p>
 </body>
 </html>

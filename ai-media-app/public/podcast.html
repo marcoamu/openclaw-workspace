@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🎧 Podcast Generator - OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #8b5cf6, #d946ef); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; max-width: 800px; }
+    .card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 30px; border: 1px solid #2a2a3e; margin-bottom: 20px; }
+    .form-label { display: block; color: #94a3b8; margin-bottom: 10px; font-weight: 600; }
+    .form-input { width: 100%; background: #0a0a0f; border: 1px solid #2a2a3e; color: white; padding: 14px 16px; border-radius: 8px; margin-bottom: 15px; font-size: 1rem; }
+    .form-input:focus { outline: none; border-color: #8b5cf6; }
+    .form-btn { background: linear-gradient(135deg, #8b5cf6, #d946ef); color: white; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 1rem; font-weight: 600; margin-right: 10px; }
+    .form-btn:hover { opacity: 0.9; }
+    .form-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+    .result { padding: 20px; border-radius: 10px; margin-top: 20px; }
+    .result.loading { background: #8b5cf620; color: #8b5cf6; }
+    .result.success { background: #22c55e20; color: #22c55e; }
+    .result.error { background: #ef444420; color: #ef4444; }
+    .audio-player { width: 100%; margin-top: 15px; }
+    .progress-bar { height: 4px; background: #2a2a3e; border-radius: 2px; margin-top: 15px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #8b5cf6, #d946ef); width: 0%; transition: width 0.3s; }
+    .steps { display: flex; gap: 10px; margin-bottom: 20px; }
+    .step { flex: 1; padding: 15px; background: #1a1a2e; border-radius: 8px; text-align: center; opacity: 0.5; }
+    .step.active { opacity: 1; background: #8b5cf620; }
+    .step.done { opacity: 1; background: #22c55e20; }
+    .step-icon { font-size: 1.5rem; margin-bottom: 5px; }
+    .step-text { font-size: 0.85rem; color: #94a3b8; }
+    .podcast-list { margin-top: 30px; }
+    .podcast-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #1a1a2e; border-radius: 8px; margin-bottom: 10px; }
+    .podcast-info { flex: 1; }
+    .podcast-title { font-weight: 600; margin-bottom: 5px; }
+    .podcast-date { font-size: 0.85rem; color: #64748b; }
+    .podcast-play { background: #8b5cf6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; }
+  
+    @media (max-width: 768px) {
+      .header { padding: 15px; }
+      .content { padding: 15px; }
+      .card { padding: 15px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .form-btn { width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .header h1 { font-size: 1.2rem; }
+    }
+
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>🎧 Podcast Generator</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="card">
+      <h2 style="margin-bottom:20px">Crear Podcast desde URL</h2>
+      
+      <div class="steps">
+        <div class="step active" id="step1">
+          <div class="step-icon">📥</div>
+          <div class="step-text">Extraer contenido</div>
+        </div>
+        <div class="step" id="step2">
+          <div class="step-icon">📝</div>
+          <div class="step-text">Generar resumen</div>
+        </div>
+        <div class="step" id="step3">
+          <div class="step-icon">🎤</div>
+          <div class="step-text">Crear audio</div>
+        </div>
+      </div>
+      
+      <label class="form-label">URL del artículo o página:</label>
+      <input type="url" id="url" class="form-input" placeholder="https://es.wikipedia.org/wiki/..." />
+      
+      <label class="form-label">Título (opcional):</label>
+      <input type="text" id="title" class="form-input" placeholder="Mi Podcast" />
+      
+      <button class="form-btn" onclick="generatePodcast()" id="generateBtn">🎧 Generar Podcast</button>
+      
+      <div id="progress" class="progress-bar" style="display:none">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      
+      <div id="result"></div>
+    </div>
+    
+    <div class="card podcast-list">
+      <h3 style="margin-bottom:15px">📁 Podcasts Recientes</h3>
+      <div id="podcastList">Cargando...</div>
+    </div>
+  </div>
+  
+  <audio id="audioPlayer" controls style="display:none;width:100%;max-width:800px;margin:20px auto;display:block"></audio>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = 'http://212.227.107.120:3001/api';
+    
+    function updateStep(step) {
+      for(var i = 1; i <= 3; i++) {
+        var el = document.getElementById('step' + i);
+        el.classList.remove('active', 'done');
+        if(i < step) el.classList.add('done');
+        if(i == step) el.classList.add('active');
+      }
+    }
+    
+    function generatePodcast() {
+      var url = document.getElementById('url').value.trim();
+      var title = document.getElementById('title').value.trim() || 'Podcast_' + new Date().getTime();
+      
+      if(!url) {
+        document.getElementById('result').innerHTML = '<div class="result error">Introduce una URL</div>';
+        return;
+      }
+      
+      document.getElementById('generateBtn').disabled = true;
+      document.getElementById('progress').style.display = 'block';
+      document.getElementById('result').innerHTML = '';
+      
+      updateStep(1);
+      document.getElementById('progressFill').style.width = '20%';
+      
+      // Call API
+      fetch(API + '/podcast/generate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: url, title: title})
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if(data.success) {
+          updateStep(3);
+          document.getElementById('progressFill').style.width = '100%';
+          
+          document.getElementById('result').innerHTML = '<div class="result success">✅ Podcast creado: ' + data.title + '</div>';
+          
+          if(data.audio_file) {
+            var player = document.getElementById('audioPlayer');
+            player.src = 'http://212.227.107.120:4000/podcasts/' + data.filename;
+            player.style.display = 'block';
+          }
+          
+          loadPodcasts();
+        } else {
+          document.getElementById('result').innerHTML = '<div class="result error">❌ ' + (data.error || 'Error') + '</div>';
+        }
+      })
+      .catch(function(e) {
+        document.getElementById('result').innerHTML = '<div class="result error">❌ Error: ' + e.message + '</div>';
+      })
+      .finally(function() {
+        document.getElementById('generateBtn').disabled = false;
+      });
+    }
+    
+    function loadPodcasts() {
+      fetch(API + '/podcast/list')
+      .then(function(r) { return r.json(); })
+      .then(function(files) {
+        if(files.length === 0) {
+          document.getElementById('podcastList').innerHTML = '<p style="color:#64748b">No hay podcasts</p>';
+          return;
+        }
+        
+        var html = '';
+        files.reverse().forEach(function(f) {
+          html += '<div class="podcast-item">';
+          html += '<div class="podcast-info">';
+          html += '<div class="podcast-title">' + f.name + '</div>';
+          html += '<div class="podcast-date">' + f.date + '</div>';
+          html += '</div>';
+          html += '<button class="podcast-play" onclick="playPodcast(\'' + f.name + '\')">▶</button>';
+          html += '</div>';
+        });
+        document.getElementById('podcastList').innerHTML = html;
+      });
+    }
+    
+    function playPodcast(name) {
+      var fname = name.endsWith('.mp3') ? name : name + '.mp3';
+      window.open('http://212.227.107.120:4000/podcasts/' + fname, '_blank');
+    }
+    
+    loadPodcasts();
+  </script>
+</body>
+<script src="/auth-check.js"></script>
+  <script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

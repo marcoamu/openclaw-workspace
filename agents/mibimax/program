@@ -1,0 +1,14 @@
+#!/bin/bash
+# Full Stack Programmer - Uses Claude Code
+# Usage: ./program "tu tarea de codificación"
+
+CLAUDE_PROMPT="$1"
+WORKSPACE="/root/.openclaw/workspace/ai-media-app"
+
+echo "🤖 Programmer Agent activando..."
+cd "$WORKSPACE"
+
+claude --print --model sonnet \
+  --add-dir "$WORKSPACE" \
+  --append-system-prompt "Eres un programador Full Stack experto. Proyecto: AI Media App. API en puerto 3001, static en 4000. Base de datos: PostgreSQL knowledge_base." \
+  "$CLAUDE_PROMPT"

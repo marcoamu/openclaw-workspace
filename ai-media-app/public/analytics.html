@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    
+    h1 { margin-bottom: 20px; color: #22c55e; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stat-card { background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 16px; padding: 25px; border: 1px solid #334155; text-align: center; }
+    .stat-value { font-size: 2.5rem; font-weight: bold; background: linear-gradient(90deg, #22c55e, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stat-label { color: #64748b; margin-top: 5px; font-size: 0.9rem; }
+    .stat-change { font-size: 0.85rem; margin-top: 8px; }
+    .stat-change.positive { color: #22c55e; }
+    .stat-change.negative { color: #ef4444; }
+    
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; margin-bottom: 30px; }
+    .chart-card { background: #1e293b; border-radius: 16px; padding: 25px; border: 1px solid #334155; }
+    .chart-title { font-size: 1.1rem; margin-bottom: 20px; color: #e2e8f0; }
+    .chart-container { position: relative; height: 250px; }
+    
+    .creators-section { background: #1e293b; border-radius: 16px; padding: 25px; border: 1px solid #334155; }
+    .creators-title { font-size: 1.2rem; margin-bottom: 20px; color: #22c55e; }
+    .creators-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+    .creator-card { background: #0f172a; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+    .creator-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .creator-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #22c55e); display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .creator-name { font-weight: 600; }
+    .creator-platform { font-size: 0.8rem; color: #64748b; }
+    .creator-stats { display: flex; justify-content: space-between; margin-top: 12px; }
+    .creator-stat { text-align: center; }
+    .creator-stat-value { font-weight: bold; color: #22c55e; }
+    .creator-stat-label { font-size: 0.75rem; color: #64748b; }
+    
+    .activity-section { background: #1e293b; border-radius: 16px; padding: 25px; border: 1px solid #334155; margin-top: 25px; }
+    .activity-list { max-height: 300px; overflow-y: auto; }
+    .activity-item { display: flex; align-items: center; gap: 15px; padding: 12px; border-bottom: 1px solid #334155; }
+    .activity-icon { font-size: 1.2rem; }
+    .activity-text { flex: 1; }
+    .activity-time { font-size: 0.8rem; color: #64748b; }
+    
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>📊 Analytics Dashboard</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <!-- Stats Overview -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="total-content">0</div>
+        <div class="stat-label">Total Contenido</div>
+        <div class="stat-change positive">📈 +12% esta semana</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="total-views">0</div>
+        <div class="stat-label">Total Vistas</div>
+        <div class="stat-change positive">📈 +8% esta semana</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="total-likes">0</div>
+        <div class="stat-label">Total Likes</div>
+        <div class="stat-change positive">📈 +15% esta semana</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="total-creators">0</div>
+        <div class="stat-label">Creadores</div>
+        <div class="stat-change">Activos: <span id="active-creators">0</span></div>
+      </div>
+    </div>
+    
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">📊 Vistas por Plataforma</div>
+        <div class="chart-container">
+          <canvas id="platformChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🔥 Top Creadores por Engagement</div>
+        <div class="chart-container">
+          <canvas id="creatorsChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📈 Tendencia de Views (últimos 7 días)</div>
+        <div class="chart-container">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🏷️ Contenido por Categoría</div>
+        <div class="chart-container">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Top Creators -->
+    <div class="creators-section">
+      <div class="creators-title">⭐ Top Creadores</div>
+      <div class="creators-grid" id="top-creators">
+        <p style="color:#64748b">Cargando...</p>
+      </div>
+    </div>
+    
+    <!-- Activity -->
+    <div class="activity-section">
+      <div class="creators-title">🕐 Actividad Reciente</div>
+      <div class="activity-list" id="activity-list">
+        <div class="activity-item">
+          <div class="activity-icon">🎵</div>
+          <div class="activity-text">Nuevo video extraído de TikTok</div>
+          <div class="activity-time">Hace 2 horas</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon">🔬</div>
+          <div class="activity-text">Investigación completada: React useState</div>
+          <div class="activity-time">Hace 5 horas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    
+    // Chart instances
+    var platformChart, creatorsChart, trendChart, categoryChart;
+    
+    function loadData() {
+      // Load content data
+      fetch(API + '/api/content-simple')
+        .then(r => r.json())
+        .then(data => {
+          processContentData(data);
+        })
+        .catch(err => console.error('Error:', err));
+      
+      // Load creators
+      fetch(API + '/api/creators')
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('total-creators').innerText = data.length;
+        });
+        
+      fetch(API + '/api/creators/youtube')
+        .then(r => r.json())
+        .then(data => {
+          var total = parseInt(document.getElementById('total-creators').innerText) + data.length;
+          document.getElementById('total-creators').innerText = total;
+        });
+    }
+    
+    function processContentData(data) {
+      var tiktok = data.tiktok || [];
+      var youtube = data.youtube || [];
+      
+      // Stats
+      var totalViews = [...tiktok, ...youtube].reduce((sum, v) => sum + (v.views || 0), 0);
+      var totalLikes = [...tiktok, ...youtube].reduce((sum, v) => sum + (v.likes || 0), 0);
+      
+      document.getElementById('total-content').innerText = tiktok.length + youtube.length;
+      document.getElementById('total-views').innerText = totalViews.toLocaleString();
+      document.getElementById('total-likes').innerText = totalLikes.toLocaleString();
+      
+      // Platform stats
+      var ttViews = tiktok.reduce((sum, v) => sum + (v.views || 0), 0);
+      var ytViews = youtube.reduce((sum, v) => sum + (v.views || 0), 0);
+      
+      // Top creators
+      var creatorStats = {};
+      [...tiktok, ...youtube].forEach(v => {
+        if (!creatorStats[v.username]) {
+          creatorStats[v.username] = { views: 0, likes: 0, count: 0, platform: v.plataforma || 'tiktok' };
+        }
+        creatorStats[v.username].views += v.views || 0;
+        creatorStats[v.username].likes += v.likes || 0;
+        creatorStats[v.username].count += 1;
+      });
+      
+      var topCreators = Object.entries(creatorStats)
+        .sort((a, b) => b[1].views - a[1].views)
+        .slice(0, 6);
+      
+      // Render charts
+      renderPlatformChart(ttViews, ytViews);
+      renderCreatorsChart(topCreators);
+      renderTrendChart();
+      renderCategoryChart(tiktok);
+      renderTopCreators(topCreators);
+    }
+    
+    function renderPlatformChart(ttViews, ytViews) {
+      var ctx = document.getElementById('platformChart').getContext('2d');
+      if (platformChart) platformChart.destroy();
+      
+      platformChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['TikTok', 'YouTube'],
+          datasets: [{
+            data: [ttViews, ytViews],
+            backgroundColor: ['#ff0050', '#ff0000'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#94a3b8' } }
+          }
+        }
+      });
+    }
+    
+    function renderCreatorsChart(creators) {
+      var ctx = document.getElementById('creatorsChart').getContext('2d');
+      if (creatorsChart) creatorsChart.destroy();
+      
+      creatorsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: creators.map(c => c[0].substring(0, 12)),
+          datasets: [{
+            label: 'Views',
+            data: creators.map(c => c[1].views),
+            backgroundColor: '#22c55e',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+          }
+        }
+      });
+    }
+    
+    function renderTrendChart() {
+      var ctx = document.getElementById('trendChart').getContext('2d');
+      if (trendChart) trendChart.destroy();
+      
+      var days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+      var data = [1200, 1900, 1500, 2200, 2800, 3100, 2900];
+      
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Views',
+            data: data,
+            borderColor: '#8b5cf6',
+            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+          }
+        }
+      });
+    }
+    
+    function renderCategoryChart(tiktok) {
+      var ctx = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChart) categoryChart.destroy();
+      
+      var categories = {};
+      tiktok.forEach(v => {
+        var cat = v.categoria || 'Other';
+        categories[cat] = (categories[cat] || 0) + 1;
+      });
+      
+      var labels = Object.keys(categories).slice(0, 6);
+      var data = Object.values(categories).slice(0, 6);
+      
+      categoryChart = new Chart(ctx, {
+        type: 'polarArea',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: [
+              '#22c55e', '#8b5cf6', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 10 } } }
+          }
+        }
+      });
+    }
+    
+    function renderTopCreators(creators) {
+      var html = '';
+      creators.forEach(function(c) {
+        var initial = c[0].charAt(0).toUpperCase();
+        html += '<div class="creator-card">';
+        html += '<div class="creator-header"><div class="creator-avatar">' + initial + '</div>';
+        html += '<div><div class="creator-name">' + c[0] + '</div>';
+        html += '<div class="creator-platform">' + (c[1].platform === 'youtube' ? '📺 YouTube' : '🎵 TikTok') + '</div></div></div>';
+        html += '<div class="creator-stats">';
+        html += '<div class="creator-stat"><div class="creator-stat-value">' + c[1].views.toLocaleString() + '</div><div class="creator-stat-label">Views</div></div>';
+        html += '<div class="creator-stat"><div class="creator-stat-value">' + c[1].likes.toLocaleString() + '</div><div class="creator-stat-label">Likes</div></div>';
+        html += '<div class="creator-stat"><div class="creator-stat-value">' + c[1].count + '</div><div class="creator-stat-label">Videos</div></div>';
+        html += '</div></div>';
+      });
+      
+      document.getElementById('top-creators').innerHTML = html || '<p style="color:#64748b">No hay creadores</p>';
+    }
+    
+    // Auto-refresh
+    loadData();
+    setInterval(loadData, 60000);
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

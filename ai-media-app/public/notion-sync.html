@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🔗 Notion Sync - OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; border-bottom: 1px solid #2a2a3e; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; max-width: 800px; }
+    .card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; margin-bottom: 20px; }
+    .card h2 { color: #8b5cf6; margin-bottom: 15px; font-size: 1.2rem; }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; color: #94a3b8; margin-bottom: 8px; }
+    .form-input { width: 100%; background: #0a0a0f; border: 1px solid #2a2a3e; color: white; padding: 12px 16px; border-radius: 8px; font-size: 1rem; }
+    .form-input:focus { outline: none; border-color: #8b5cf6; }
+    .form-btn { background: #8b5cf6; color: white; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 1rem; font-weight: 600; margin-right: 10px; }
+    .form-btn:hover { background: #7c3aed; }
+    .form-btn.secondary { background: #334155; }
+    .status { padding: 15px; border-radius: 10px; margin-top: 15px; }
+    .status.ok { background: #22c55e20; color: #22c55e; }
+    .status.error { background: #ef444420; color: #ef4444; }
+    .status.waiting { background: #f59e0b20; color: #f59e0b; }
+    .info { background: #1a1a2e; padding: 20px; border-radius: 10px; margin: 20px 0; }
+    .info h3 { color: #8b5cf6; margin-bottom: 10px; }
+    .info ol { color: #94a3b8; line-height: 2; padding-left: 20px; }
+    .info a { color: #8b5cf6; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+    .test-btn { background: #22c55e; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>🔗 Notion Sync</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="card" id="configCard">
+      <h2>⚙️ Configuración de Notion</h2>
+      
+      <div class="info">
+        <h3>📝 Pasos para configurar:</h3>
+        <ol>
+          <li>Ve a <a href="https://www.notion.so/my-integrations" target="_blank">Notion My Integrations</a></li>
+          <li>Click en <b>"New integration"</b></li>
+          <li> Dale un nombre (ej: "OpenClaw Sync")</li>
+          <li>Copia el <b>"Internal Integration Secret"</b> (empieza por secret_)</li>
+          <li>Pega abajo en "API Key"</li>
+          <li>En Notion, crea una Database con propiedades: <b>Name, Description, Tags, Source</b></li>
+          <li>Copia el ID de la database (los 32 caracteres en la URL)</li>
+          <li>Pega abajo en "Database ID"</li>
+        </ol>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">🔑 Notion API Key (Internal Integration Secret)</label>
+        <input type="password" class="form-input" id="apiKey" placeholder="secret_xxxxxxxxxxxx...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🗄️ Database ID (32 caracteres)</label>
+        <input type="text" class="form-input" id="dbId" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+      </div>
+      <div>
+        <button class="form-btn" onclick="saveConfig()">💾 Guardar</button>
+        <button class="form-btn test-btn" onclick="testConnection()">🧪 Probar</button>
+      </div>
+      <div id="status"></div>
+    </div>
+    
+    <div class="card">
+      <h2>🔄 Sincronizar</h2>
+      <p style="color:#94a3b8;margin-bottom:15px">Exporta tus investigaciones a Notion</p>
+      <button class="form-btn" onclick="syncAll()">📤 Sincronizar Investigaciones</button>
+      <div id="syncStatus"></div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    
+    // Check current status on load
+    window.onload = function() {
+      checkStatus();
+    };
+    
+    async function checkStatus() {
+      try {
+        const res = await fetch(API + '/config/notion');
+        const data = await res.json();
+        
+        const status = document.getElementById('status');
+        if (data.configured) {
+          status.innerHTML = '<div class="status ok">✅ Configurado (Database: ' + data.dbId.substring(0,8) + '...)</div>';
+        } else {
+          status.innerHTML = '<div class="status waiting">⏳ No configurado</div>';
+        }
+      } catch (e) {
+        document.getElementById('status').innerHTML = '<div class="status error">❌ Error de conexión</div>';
+      }
+    }
+    
+    async function saveConfig() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const dbId = document.getElementById('dbId').value.trim();
+      
+      const status = document.getElementById('status');
+      status.innerHTML = '<div class="status waiting">⏳ Guardando...</div>';
+      
+      try {
+        const res = await fetch(API + '/config/notion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey, dbId })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          status.innerHTML = '<div class="status ok">✅ Configuración guardada!</div>';
+        } else {
+          status.innerHTML = '<div class="status error">❌ Error: ' + data.error + '</div>';
+        }
+      } catch (e) {
+        status.innerHTML = '<div class="status error">❌ Error: ' + e.message + '</div>';
+      }
+    }
+    
+    async function testConnection() {
+      const status = document.getElementById('status');
+      status.innerHTML = '<div class="status waiting">⏳ Probando conexión...</div>';
+      
+      try {
+        const res = await fetch(API + '/notion/test', { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+          status.innerHTML = '<div class="status ok">✅ Conexión exitosa! Páginas encontradas: ' + data.count + '</div>';
+        } else {
+          status.innerHTML = '<div class="status error">❌ ' + data.error + '</div>';
+        }
+      } catch (e) {
+        status.innerHTML = '<div class="status error">❌ Error: ' + e.message + '</div>';
+      }
+    }
+    
+    async function syncAll() {
+      const status = document.getElementById('syncStatus');
+      status.innerHTML = '<div class="status waiting">⏳ Sincronizando...</div>';
+      
+      try {
+        const res = await fetch(API + '/notion/sync-all', { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+          status.innerHTML = '<div class="status ok">✅ ' + data.synced + ' de ' + data.total + ' sincronizadas</div>';
+        } else {
+          status.innerHTML = '<div class="status error">❌ ' + data.error + '</div>';
+        }
+      } catch (e) {
+        status.innerHTML = '<div class="status error">❌ Error: ' + e.message + '</div>';
+      }
+    }
+  </script>
+</body>
+<script src="/auth-check.js"></script>
+  <script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

@@ -119,6 +119,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <h1>🤖 <span>Agent Task Board</span></h1>
   <p class="subtitle"><a href="/agent-analytics.html">📊 Analytics</a></p>
   <p class="instructions">💡 <span>Click botones</span> para mover/editar/proponer</p>
@@ -182,6 +183,7 @@
     </div>
   </div>
 
+  <script src="/auth-check.js"></script>
   <script>
     const API_URL = 'http://212.227.107.120:3001';
     let allTasks = [];
@@ -434,6 +436,7 @@
     setInterval(loadTasks, 15000);
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>
 
   <!-- Result Modal -->
@@ -447,6 +450,7 @@
     </div>
   </div>
 
+  <script src="/auth-check.js"></script>
   <script>
     function openResultModal(id) {
       const t = allTasks.find(x => x.id === id);
@@ -471,6 +475,7 @@
     }
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>
 
   <!-- Task Detail Modal -->
@@ -482,6 +487,7 @@
     </div>
   </div>
 
+  <script src="/auth-check.js"></script>
   <script>
     function openDetailModal(id) {
       const t = allTasks.find(x => x.id === id);

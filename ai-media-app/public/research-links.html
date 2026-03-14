@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Links</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0f0f23;color:#e2e8f0;padding:20px}
+.container{max-width:900px;margin:0 auto}
+h1{color:#8b5cf6;padding:20px 0}
+.add-form{background:#1e293b;padding:20px;border-radius:12px;margin-bottom:20px}
+.form-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+input,select{padding:12px;border-radius:8px;border:1px solid #334155;background:#0f0f23;color:#fff;flex:1;min-width:150px}
+button{background:#8b5cf6;color:#fff;padding:12px 24px;border:none;border-radius:8px;cursor:pointer;font-weight:600}
+button:hover{background:#7c3aed}
+button.s{background:#334155}
+.filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filters select,.filters button{padding:10px 16px}
+.link-card{background:#1e293b;padding:15px;border-radius:8px;margin-bottom:10px;border-left:4px solid #8b5cf6}
+.link-card.pendiente{border-left-color:#f59e0b}
+.link-card.procesado{border-left-color:#22c55e}
+.link-header{display:flex;justify-content:space-between;margin-bottom:10px}
+.link-title{font-weight:600;color:#fff}
+.link-url{color:#8b5cf6;font-size:0.9rem;text-decoration:none;word-break:break-all}
+.meta{color:#64748b;font-size:0.8rem;margin:10px 0}
+.tag{background:#334155;padding:4px 10px;border-radius:20px;font-size:0.75rem;margin-right:5px}
+.actions{margin-top:10px}
+.actions button{font-size:0.8rem;padding:8px 14px;margin-right:5px}
+.loading{text-align:center;padding:40px;color:#64748b}
+</style>
+</head>
+<body>
+  <div id="nav"></div>
+<div class="container">
+<h1>Research Links</h1>
+
+<div class="add-form">
+<div class="form-row">
+<input id="u" placeholder="URL">
+<input id="t" placeholder="Titulo">
+</div>
+<div class="form-row">
+<select id="c">
+<option value="">Categoria</option>
+<option value="agentes">Agentes AI</option>
+<option value="automation">Automatizacion</option>
+<option value="tools">Herramientas</option>
+<option value="research">Investigacion</option>
+<option value="noticias">Noticias</option>
+</select>
+<input id="tg" placeholder="Tags (coma)">
+<button onclick="add()">+ Anadir</button>
+</div>
+</div>
+
+<div class="filters">
+<select id="fe" onchange="load()">
+<option value="">Todos</option>
+<option value="pendiente">Pendiente</option>
+<option value="procesado">Procesado</option>
+</select>
+<select id="fc" onchange="load()">
+<option value="">Categoria</option>
+<option value="agentes">Agentes</option>
+<option value="automation">Automation</option>
+<option value="tools">Herramientas</option>
+</select>
+<button class="s" onclick="load()">Actualizar</button>
+</div>
+
+<div id="l">Cargando...</div>
+</div>
+
+<script>
+var API = "http://212.227.107.120:3001/api";
+
+function add() {
+  var url = document.getElementById("u").value.trim();
+  var titulo = document.getElementById("t").value.trim();
+  var cat = document.getElementById("c").value;
+  var tg = document.getElementById("tg").value;
+  var tags = tg ? tg.split(",").map(function(x){return x.trim();}).filter(function(x){return x;}) : [];
+  
+  if (!url) return alert("URL obligatoria");
+  
+  fetch(API + "/links-research", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({url: url, titulo: titulo, categoria: cat, tags: tags})
+  }).then(function(r) { return r.json(); })
+  .then(function() {
+    document.getElementById("u").value = "";
+    document.getElementById("t").value = "";
+    alert("Guardado!");
+    load();
+  }).catch(function(e) { alert("Error: " + e.message); });
+}
+
+function load() {
+  var fe = document.getElementById("fe").value;
+  var fc = document.getElementById("fc").value;
+  var url = API + "/links-research";
+  var params = [];
+  if (fe) params.push("estado=" + fe);
+  if (fc) params.push("categoria=" + fc);
+  if (params.length) url += "?" + params.join("&");
+  
+  fetch(url).then(function(r){return r.json()}).then(function(d) {
+    if (!d.length) {
+      document.getElementById("l").innerHTML = "Sin enlaces";
+      return;
+    }
+    var h = "";
+    d.forEach(function(x) {
+      var date = new Date(x.created_at).toLocaleDateString("es-ES");
+      var tagsHtml = (x.tags || []).map(function(t){return "<span class=tag>" + t + "</span>"}).join("");
+      
+      h += "<div class='link-card " + x.estado + "'>";
+      h += "<div class=link-header><span class=link-title>" + (x.titulo || x.url) + "</span>";
+      h += "<span style='background:" + (x.estado=="pendiente"?"#f59e0b":"#22c55e") + ";padding:4px 12px;border-radius:20px;font-size:0.75rem'>" + x.estado + "</span></div>";
+      h += "<a href='" + x.url + "' target=_blank class=link-url>" + x.url + "</a>";
+      h += "<div class=meta>" + date + (x.categoria ? " | " + x.categoria : "") + "</div>";
+      if (tagsHtml) h += "<div class=meta>" + tagsHtml + "</div>";
+      if (x.investigacion) h += "<div style='background:#0f172a;padding:12px;margin:10px 0;border-radius:6px;white-space:pre-wrap;font-size:0.8rem;border:1px solid #334155'><b>Analisis:</b><br>" + (x.investigacion || '').replace(/\n/g, '<br>') + "</div>";
+      h += "<div class=actions>";
+      h += "<button onclick='inv(" + x.id + ")'>Investigar</button>";
+      if (x.estado === "pendiente") h += "<button class=s onclick='listo(" + x.id + ")'>Listo</button>";
+      h += "<button class=s onclick='del(" + x.id + ")'>Eliminar</button>";
+      h += "</div></div>";
+    });
+    document.getElementById("l").innerHTML = h;
+  }).catch(function(e){document.getElementById("l").innerHTML="Error:"+e.message});
+}
+
+function inv(id) {
+  var btn = event.target;
+  btn.textContent = "Analizando...";
+  btn.disabled = true;
+  
+  fetch(API + "/investigar-research", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id: id})
+  }).then(function(r){return r.json()}).then(function() {
+    setTimeout(function(){alert("Revisa el resultado abajo");load();},1500);
+  }).catch(function(e) {
+    alert("Error: " + e.message);
+    btn.textContent = "Investigar";
+    btn.disabled = false;
+  });
+}
+
+function listo(id) {
+  fetch(API + "/links-research/" + id, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({estado: "procesado"})
+  }).then(function(){load()}).catch(function(e){alert(e)});
+}
+
+function del(id) {
+  if (!confirm("Eliminar?")) return;
+  fetch(API + "/links-research/" + id, {method: "DELETE"}).then(function(){load()}).catch(function(e){alert(e)});
+}
+
+load();
+</script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

@@ -57,3 +57,7 @@ clawhub run nodejs-security-audit --path "./src"
 - ORM (Prisma/Drizzle)
 - Docker multi-stage
 - CI/CD con GitHub Actions
+
+## Context7 MCP
+- Documentación actualizada para librerías
+- Usa: 

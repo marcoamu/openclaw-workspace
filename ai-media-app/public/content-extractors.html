@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📤 Extractores de Contenido</title>
+<script src="/auth-check.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+h1{color:#8b5cf6;margin-bottom:20px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:15px}
+.config{display:flex;gap:10px;align-items:center}
+.config input{width:60px;padding:8px;background:#1e293b;border:1px solid #334155;color:#fff;border-radius:6px}
+.filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filters select,.filters input{background:#1e293b;border:1px solid #334155;color:#fff;padding:10px;border-radius:8px}
+.stats{display:flex;gap:20px;margin-bottom:20px}
+.stat{background:#1e293b;padding:15px 25px;border-radius:10px;text-align:center}
+.stat-value{font-size:1.8rem;font-weight:bold;color:#22c55e}
+.stat-label{color:#64748b;font-size:0.85rem}
+table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:12px;overflow:hidden}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #334155}
+th{background:#0f172a;color:#64748b;font-weight:600}
+.platform-tiktok{color:#ff0050}
+.platform-youtube{color:#ff0000}
+.platform-linkedin{color:#0077b5}
+.checkbox{width:20px;height:20px;cursor:pointer}
+.btn{padding:10px 20px;border-radius:8px;border:none;cursor:pointer;font-size:0.9rem}
+.btn-primary{background:#8b5cf6;color:#fff}
+.btn-success{background:#22c55e;color:#fff}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.pagination{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.pagination button{background:#334155;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer}
+.pagination button:disabled{opacity:0.5;cursor:not-allowed}
+.pagination button.active{background:#8b5cf6}
+.loading{text-align:center;padding:40px;color:#64748b}
+select.action{background:#1e293b;color:#fff;padding:6px;border-radius:4px;border:1px solid #334155;font-size:0.8rem}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="container">
+<h1>📤 Extractores de Contenido</h1>
+<div class="header">
+<div class="config">
+<label>Últimos:</label>
+<input type="number" id="extractCount" value="5" min="1" max="20">
+<button class="btn btn-success" onclick="extractSelected()">Extraer Seleccionados</button>
+</div>
+</div>
+<div class="stats">
+<div class="stat"><div class="stat-value" id="totalTikTok">0</div><div class="stat-label">TikTok</div></div>
+<div class="stat"><div class="stat-value" id="totalYouTube">0</div><div class="stat-label">YouTube</div></div>
+<div class="stat"><div class="stat-value" id="totalLinkedIn">0</div><div class="stat-label">LinkedIn</div></div>
+</div>
+<div class="filters">
+<select id="platformFilter" onchange="loadCreators()">
+<option value="all">Todas las plataformas</option>
+<option value="tiktok">TikTok</option>
+<option value="youtube">YouTube</option>
+<option value="linkedin">LinkedIn</option>
+</select>
+<select id="categoryFilter" onchange="loadCreators()">
+<option value="">Todas las categorías</option>
+<option value="Coding">Coding</option>
+<option value="AI">AI</option>
+<option value="Tech">Tech</option>
+</select>
+<select id="puntuacionFilter" onchange="loadCreators()">
+<option value="">Todas las puntuaciones</option>
+<option value="8">8+ puntos</option>
+<option value="5">5+ puntos</option>
+<option value="0">Todas</option>
+</select>
+<input type="text" id="searchFilter" placeholder="Buscar..." onkeyup="loadCreators()">
+</div>
+<table>
+<thead>
+<tr>
+<th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
+<th>Plataforma</th>
+<th>Creador</th>
+<th>Alias</th>
+<th>Categoría</th>
+<th>Puntuación</th>
+<th>Seguidores</th>
+<th>Fecha Alta</th>
+<th>Último</th>
+<th>Acciones</th>
+</tr>
+</thead>
+<tbody id="creatorsTable">
+<tr><td colspan="10" class="loading">Cargando...</td></tr>
+</tbody>
+</table>
+<div class="pagination" id="pagination"></div>
+</div>
+<script>
+var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+var allCreators = [];
+var currentPage = 1;
+var perPage = 15;
+
+function loadCreators() {
+  document.getElementById('creatorsTable').innerHTML = '<tr><td colspan="10" class="loading">Cargando...</td></tr>';
+  
+  Promise.all([
+    fetch(API + '/api/creators/tiktok').then(function(r) { return r.json(); }),
+    fetch(API + '/api/creators/youtube').then(function(r) { return r.json(); }),
+    fetch(API + '/api/creators/linkedin').then(function(r) { return r.json(); })
+  ]).then(function(results) {
+    var tiktok = results[0] || [];
+    var youtube = results[1] || [];
+    var linkedin = results[2] || [];
+    
+    tiktok.forEach(function(c) { c.plataforma = 'tiktok'; c.followers = c.followers || 0; });
+    youtube.forEach(function(c) { c.plataforma = 'youtube'; c.followers = c.subscribers || c.followers || 0; });
+    linkedin.forEach(function(c) { c.plataforma = 'linkedin'; c.followers = c.followers || 0; });
+    
+    allCreators = tiktok.concat(youtube, linkedin).sort(function(a, b) { return (b.puntuacion || 0) - (a.puntuacion || 0); });
+    
+    document.getElementById('totalTikTok').textContent = tiktok.length;
+    document.getElementById('totalYouTube').textContent = youtube.length;
+    document.getElementById('totalLinkedIn').textContent = linkedin.length;
+    
+    renderTable();
+  }).catch(function(e) {
+    document.getElementById('creatorsTable').innerHTML = '<tr><td colspan="10" class="loading">Error: ' + e.message + '</td></tr>';
+  });
+}
+
+function renderTable() {
+  var platform = document.getElementById('platformFilter').value;
+  var category = document.getElementById('categoryFilter').value;
+  var search = document.getElementById('searchFilter').value.toLowerCase();
+  var minPuntuacion = parseInt(document.getElementById('puntuacionFilter').value) || 0;
+  
+  var filtered = allCreators.filter(function(c) {
+    if (platform !== 'all' && c.plataforma !== platform) return false;
+    if (category && c.categoria !== category) return false;
+    if (c.puntuacion < minPuntuacion) return false;
+    var name = (c.username || c.name || c.channel_name || '').toLowerCase();
+    if (search && name.indexOf(search) === -1) return false;
+    return true;
+  });
+  
+  var totalPages = Math.ceil(filtered.length / perPage);
+  var start = (currentPage - 1) * perPage;
+  var pageData = filtered.slice(start, start + perPage);
+  
+  if (pageData.length === 0) {
+    document.getElementById('creatorsTable').innerHTML = '<tr><td colspan="10" class="loading">No hay creadores</td></tr>';
+    return;
+  }
+  
+  var html = '';
+  pageData.forEach(function(c) {
+    var platIcon = c.plataforma === 'tiktok' ? '🎵' : (c.plataforma === 'youtube' ? '📺' : '💼');
+    var name = c.username || c.name || c.channel_name || 'Unknown';
+    var alias = c.alias || '-';
+    var cat = c.categoria || 'Sin categoría';
+    var puntuacion = c.puntuacion || 0;
+    var followers = (c.followers || 0).toLocaleString();
+    var fechaAlta = c.fecha_alta ? new Date(c.fecha_alta).toLocaleDateString('es-ES') : '-';
+    var ultimo = c.ultimo_check ? new Date(c.ultimo_check).toLocaleDateString('es-ES') : 'Nunca';
+    var puntuacionColor = puntuacion >= 8 ? '#22c55e' : puntuacion >= 5 ? '#f59e0b' : '#ef4444';
+    
+    html += '<tr>';
+    html += '<td><input type="checkbox" class="checkbox creator-check" data-id="' + c.id + '" data-platform="' + c.plataforma + '"></td>';
+    html += '<td class="platform-' + c.plataforma + '">' + platIcon + ' ' + c.plataforma.toUpperCase() + '</td>';
+    html += '<td><a href="#" style="color:#8b5cf6;text-decoration:none">' + name + '</a></td>';
+    html += '<td>' + alias + '</td>';
+    html += '<td>' + cat + '</td>';
+    html += '<td><span style="color:' + puntuacionColor + ';font-weight:bold">' + puntuacion + '</span>/10</td>';
+    html += '<td>' + followers + '</td>';
+    html += '<td>' + fechaAlta + '</td>';
+    html += '<td>' + ultimo + '</td>';
+    html += '<td><select class="action" onchange="handleAction(this, \'' + c.id + '\', \'' + c.plataforma + '\')"><option value="">📋</option><option value="edit">✏️</option><option value="extract">📥</option><option value="delete">🗑️</option></select></td>';
+    html += '</tr>';
+  });
+  
+  document.getElementById('creatorsTable').innerHTML = html;
+  
+  // Pagination
+  var pagHtml = '';
+  pagHtml += '<button onclick="changePage(' + (currentPage - 1) + ')" ' + (currentPage === 1 ? 'disabled' : '') + '>Anterior</button>';
+  for (var i = 1; i <= totalPages; i++) {
+    pagHtml += '<button class="' + (i === currentPage ? 'active' : '') + '" onclick="changePage(' + i + ')">' + i + '</button>';
+  }
+  pagHtml += '<button onclick="changePage(' + (currentPage + 1) + ')" ' + (currentPage === totalPages ? 'disabled' : '') + '>Siguiente</button>';
+  document.getElementById('pagination').innerHTML = pagHtml;
+}
+
+function changePage(page) {
+  currentPage = page;
+  renderTable();
+}
+
+function toggleSelectAll() {
+  var checked = document.getElementById('selectAll').checked;
+  document.querySelectorAll('.creator-check').forEach(function(cb) { cb.checked = checked; });
+}
+
+function handleAction(select, id, platform) {
+  var action = select.value;
+  select.value = '';
+  if (action === 'edit') {
+      var creator = allCreators.find(function(c) { return c.id === id && c.plataforma === platform; });
+      if (!creator) { alert('No encontrado'); return; }
+      
+      var profileUrl = '';
+      if (platform === 'tiktok') profileUrl = 'https://tiktok.com/@' + (creator.username || '');
+      else if (platform === 'youtube') profileUrl = 'https://youtube.com/@' + (creator.channel_name || '');
+      else if (platform === 'linkedin') profileUrl = 'https://linkedin.com/company/' + (creator.username || '');
+      
+      var fotoUrl = creator.foto_url || creator.foto || '';
+      var initials = (creator.display_name || creator.username || creator.channel_name || '?').substring(0,2).toUpperCase();
+      
+      var modalHtml = '<div id="editModal" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:1000"><div style="background:#1e293b;padding:25px;border-radius:12px;max-width:500px;width:90%;max-height:90vh;overflow-y:auto"><h2 style="color:#8b5cf6;margin-bottom:15px">Editar ' + platform.toUpperCase() + '</h2>';
+      
+      if (fotoUrl) modalHtml += '<img src="' + fotoUrl + '" style="width:60px;height:60px;border-radius:50%;margin-bottom:15px">';
+      else modalHtml += '<div style="width:60px;height:60px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:15px">' + initials + '</div>';
+      
+      modalHtml += '<a href="' + profileUrl + '" target="_blank" style="color:#8b5cf6;display:block;margin-bottom:15px">' + profileUrl + '</a>';
+      
+      modalHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px">';
+      modalHtml += '<div><label style="color:#64748b;font-size:0.8rem">Alias</label><input id="edit-alias" value="' + (creator.alias || '') + '" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:4px"></div>';
+      modalHtml += '<div><label style="color:#64748b;font-size:0.8rem">Puntuación (0-10)</label><input id="edit-puntuacion" type="number" min="0" max="10" value="' + (creator.puntuacion || 0) + '" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:4px"></div>';
+      modalHtml += '<div><label style="color:#64748b;font-size:0.8rem">Categoría</label><input id="edit-categoria" value="' + (creator.categoria || '') + '" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:4px"></div>';
+      modalHtml += '<div><label style="color:#64748b;font-size:0.8rem">Seguidores</label><input id="edit-followers" type="number" value="' + (creator.followers || creator.followers || 0) + '" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:4px"></div>';
+      modalHtml += '<div><label style="color:#64748b;font-size:0.8rem">Activo</label><select id="edit-activo" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;color:#fff;border-radius:4px"><option value="true" ' + (creator.activo ? 'selected' : '') + '>Sí</option><option value="false" ' + (!creator.activo ? 'selected' : '') + '>No</option></select></div>';
+      modalHtml += '<div><label style="color:#64748b;font-size:0.8rem">Fecha Alta</label><input value="' + (creator.fecha_alta ? creator.fecha_alta.substring(0,10) : '') + '" disabled style="width:100%;padding:8px;background:#334155;border:1px solid #555;color:#999;border-radius:4px"></div>';
+      modalHtml += '</div>';
+      
+      modalHtml += '<div style="display:flex;gap:10px;justify-content:flex-end"><button onclick="document.getElementById(\x27editModal\x27).remove()" style="padding:10px 20px;background:#334155;color:#fff;border:none;border-radius:8px;cursor:pointer">Cancelar</button><button onclick="saveCreatorEdit(\'' + id + '\', \'' + platform + '\')" style="padding:10px 20px;background:#22c55e;color:#fff;border:none;border-radius:8px;cursor:pointer">Guardar</button></div></div></div>';
+      
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+    }
+  else if (action === 'extract') extractCreator(id, platform);
+  else if (action === 'delete') { 
+      if (!confirm('¿Eliminar este creador?')) return;
+      fetch(API + '/api/creators/' + platform + '/' + id, { method: 'DELETE' })
+        .then(function(r) { return r.json(); })
+        .then(function() { alert('Eliminado'); function saveCreatorEdit(id, platform) {
+  var data = {
+    alias: document.getElementById('edit-alias').value,
+    puntuacion: parseInt(document.getElementById('edit-puntuacion').value) || 0,
+    categoria: document.getElementById('edit-categoria').value,
+    followers: parseInt(document.getElementById('edit-followers').value) || 0,
+    activo: document.getElementById('edit-activo').value === 'true'
+  };
+  
+  fetch(API + '/api/creators/' + platform + '/' + id, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  }).then(function(r) { return r.json(); })
+  .then(function() {
+    document.getElementById('editModal').remove();
+    alert('Guardado!');
+    loadCreators();
+  }).catch(function(e) { alert('Error: ' + e.message); });
+}
+
+loadCreators(); })
+        .catch(function(e) { alert('Error: ' + e.message); });
+    }
+}
+
+function extractCreator(id, platform) {
+  var count = parseInt(document.getElementById('extractCount').value) || 5;
+  fetch(API + '/api/content/extract', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({creator_id: id, platform: platform, count: count})
+  }).then(function(r) { return r.json(); })
+  .then(function(d) {
+    alert('Extraídos ' + d.extracted + ' contenidos');
+    window.location.href = '/transcription-manager.html';
+  })
+  .catch(function(e) { alert('Error: ' + e.message); });
+}
+
+function extractSelected() {
+  var checkboxes = document.querySelectorAll('.creator-check:checked');
+  if (checkboxes.length === 0) { alert('Selecciona al menos un creador'); return; }
+  var count = parseInt(document.getElementById('extractCount').value) || 5;
+  var promises = [];
+  checkboxes.forEach(function(cb) {
+    promises.push(fetch(API + '/api/content/extract', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({creator_id: cb.dataset.id, platform: cb.dataset.platform, count: count})
+    }));
+  });
+  Promise.all(promises).then(function() {
+    alert('Extracción completada');
+    window.location.href = '/transcription-manager.html';
+  }).catch(function(e) { alert('Error: ' + e.message); });
+}
+
+function saveCreatorEdit(id, platform) {
+  var data = {
+    alias: document.getElementById('edit-alias').value,
+    puntuacion: parseInt(document.getElementById('edit-puntuacion').value) || 0,
+    categoria: document.getElementById('edit-categoria').value,
+    followers: parseInt(document.getElementById('edit-followers').value) || 0,
+    activo: document.getElementById('edit-activo').value === 'true'
+  };
+  
+  fetch(API + '/api/creators/' + platform + '/' + id, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  }).then(function(r) { return r.json(); })
+  .then(function() {
+    document.getElementById('editModal').remove();
+    alert('Guardado!');
+    loadCreators();
+  }).catch(function(e) { alert('Error: ' + e.message); });
+}
+
+loadCreators();
+</script>
+<script>fetch("/nav.html").then(function(r){return r.text()}).then(function(h){document.getElementById("nav").innerHTML=h;});</script>
+</body>
+</html>

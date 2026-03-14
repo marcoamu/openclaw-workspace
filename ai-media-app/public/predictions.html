@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🔮 AI Predictions - OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; border-bottom: 1px solid #2a2a3e; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #8b5cf6, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; max-width: 900px; }
+    .card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; margin-bottom: 20px; }
+    .card h2 { color: #8b5cf6; margin-bottom: 15px; }
+    .form-btn { background: #8b5cf6; color: white; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 1rem; }
+    .form-btn:hover { background: #7c3aed; }
+    .prediction-box { background: #0a0a0f; padding: 20px; border-radius: 12px; margin-top: 20px; line-height: 1.8; color: #e2e8f0; white-space: pre-wrap; }
+    .prediction-box.loading { opacity: 0.5; }
+    .status { padding: 15px; border-radius: 10px; margin-top: 15px; }
+    .status.ok { background: #22c55e20; color: #22c55e; }
+    .status.loading { background: #8b5cf620; color: #8b5cf6; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+    .info { color: #64748b; font-size: 0.9rem; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>🔮 AI Predictions</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="card">
+      <h2>📊 Predicción de Contenido</h2>
+      <p class="info">Basado en el contenido más popular, predice tendencias futuras</p>
+      <button class="form-btn" onclick="predictContent()">🔮 Predecir Tendencias</button>
+      <div id="contentPred"></div>
+    </div>
+    
+    <div class="card">
+      <h2>💰 Predicción Financiera</h2>
+      <p class="info">Analiza tus finanzas y predice el próximo mes</p>
+      <button class="form-btn" onclick="predictFinance()">🔮 Predecir Finanzas</button>
+      <div id="financePred"></div>
+    </div>
+    
+    <div class="card">
+      <h2>🔬 Topics de Investigación</h2>
+      <p class="info">Temas de IA que serán relevantes en los próximos meses</p>
+      <button class="form-btn" onclick="predictResearch()">🔮 Predecir Topics</button>
+      <div id="researchPred"></div>
+    </div>
+    
+    <div class="card">
+      <h2>📝 Resumen de Contenido</h2>
+      <p class="info">Resumen IA del contenido reciente</p>
+      <button class="form-btn" onclick="getSummary()">🔮 Obtener Resumen</button>
+      <div id="summaryPred"></div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    
+    function showLoading(elementId) {
+      document.getElementById(elementId).innerHTML = '<div class="status loading">⏳ Analizando con IA...</div>';
+    }
+    
+    function showResult(elementId, result) {
+      document.getElementById(elementId).innerHTML = '<div class="prediction-box">' + result + '</div>';
+    }
+    
+    function predictContent() {
+      showLoading('contentPred');
+      fetch(API + '/predictions/content', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => showResult('contentPred', data.prediction))
+        .catch(e => showResult('contentPred', 'Error: ' + e.message));
+    }
+    
+    function predictFinance() {
+      showLoading('financePred');
+      fetch(API + '/predictions/finance', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => showResult('financePred', data.prediction))
+        .catch(e => showResult('financePred', 'Error: ' + e.message));
+    }
+    
+    function predictResearch() {
+      showLoading('researchPred');
+      fetch(API + '/predictions/research', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => showResult('researchPred', data.prediction))
+        .catch(e => showResult('researchPred', 'Error: ' + e.message));
+    }
+    
+    function getSummary() {
+      showLoading('summaryPred');
+      fetch(API + '/predictions/summary', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => showResult('summaryPred', data.prediction))
+        .catch(e => showResult('summaryPred', 'Error: ' + e.message));
+    }
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

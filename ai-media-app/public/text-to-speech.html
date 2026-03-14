@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🎤 Text to Speech</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 700px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #8b5cf6; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .controls { background: #1e293b; border-radius: 12px; padding: 25px; margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; color: #94a3b8; }
+    textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: white; padding: 15px; border-radius: 8px; min-height: 150px; font-size: 1rem; }
+    
+    .options { display: flex; gap: 15px; margin: 15px 0; flex-wrap: wrap; }
+    select { background: #0f172a; border: 1px solid #334155; color: white; padding: 10px; border-radius: 6px; }
+    
+    .btn { background: #8b5cf6; color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; margin-right: 10px; }
+    .btn:hover { background: #7c3aed; }
+    .btn:disabled { opacity: 0.5; }
+    
+    .output { background: #1e293b; border-radius: 12px; padding: 20px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>🎤 Text to Speech</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div class="controls">
+      <label>Texto a convertir:</label>
+      <textarea id="text" placeholder="Escribe o pega el texto que quieres escuchar...">¡Hola! Soy OpenClaw. Puedo leer este texto en voz alta usando la API de síntesis de voz.</textarea>
+      
+      <div class="options">
+        <div>
+          <label>Idioma:</label>
+          <select id="lang">
+            <option value="es-ES">Español</option>
+            <option value="en-US">English</option>
+          </select>
+        </div>
+        <div>
+          <label>Velocidad:</label>
+          <select id="rate">
+            <option value="0.7">Lento</option>
+            <option value="1" selected>Normal</option>
+            <option value="1.3">Rápido</option>
+          </select>
+        </div>
+      </div>
+      
+      <button class="btn" onclick="speak()">🔊 Reproducir</button>
+      <button class="btn" style="background:#334155" onclick="pause()">⏸️ Pausar</button>
+      <button class="btn" style="background:#22c55e" onclick="download()">⬇️ Descargar</button>
+    </div>
+    
+    <div class="output">
+      <p style="color:#64748b">💡 Usa los botones para escuchar el texto. La síntesis de voz usa la API nativa del navegador (Web Speech API).</p>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var utterance = null;
+    
+    function speak() {
+      var text = document.getElementById('text').value;
+      var lang = document.getElementById('lang').value;
+      var rate = parseFloat(document.getElementById('rate').value);
+      
+      if (!window.speechSynthesis) {
+        alert('Tu navegador no soporta Web Speech API');
+        return;
+      }
+      
+      window.speechSynthesis.cancel();
+      
+      utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = rate;
+      
+      // Get available voices
+      var voices = window.speechSynthesis.getVoices();
+      var voice = voices.find(v => v.lang.startsWith(lang.split('-')[0]));
+      if (voice) utterance.voice = voice;
+      
+      utterance.onend = function() {
+        console.log('Finished speaking');
+      };
+      
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    function pause() {
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+      } else {
+        window.speechSynthesis.resume();
+      }
+    }
+    
+    function download() {
+      alert('💡 Para descargar audio, usa la API de TTS como ElevenLabs o Google Cloud TTS');
+    }
+    
+    // Load voices
+    window.speechSynthesis.onvoiceschanged = function() {
+      console.log('Voices loaded');
+    };
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

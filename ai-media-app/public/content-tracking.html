@@ -2,179 +2,157 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>📡 Content Tracking</title>
+  <title>⚙️ Content Tracking Admin</title>
   <style>
-    body { font-family: -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }
-    h1 { color: #22c55e; }
-    a { color: #38bdf8; text-decoration: none; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; background: #0f172a; color: white; padding: 20px; }
+    h1 { margin-bottom: 20px; }
+    h3 { margin: 20px 0 10px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 12px 24px; border-radius: 8px; cursor: pointer; }
+    .tab-btn.active { background: #22c55e; color: white; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
-    .card { background: #1e293b; padding: 15px; border-radius: 8px; border: 2px solid #334155; }
-    .card.tracking { border-color: #22c55e; background: #1a2e1a; }
-    .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.9rem; }
+    .card { background: #1e293b; padding: 15px; border-radius: 10px; border: 2px solid #334155; }
+    .card.active { border-color: #22c55e; }
+    .name { font-weight: bold; }
+    .meta { font-size: 0.8rem; color: #64748b; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; text-decoration: none; display: inline-block; }
     .btn-add { background: #22c55e; color: white; }
-    .btn-remove { background: #ef4444; color: white; }
-    .btn-extract { background: #f59e0b; color: #0f172a; font-weight: bold; }
-    .btn-secondary { background: #64748b; color: white; }
-    .loading { color: #64748b; }
-    .actions { background: #1e293b; padding: 15px; border-radius: 8px; margin: 20px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .stats { margin-left: auto; display: flex; gap: 20px; }
-    .stat { text-align: center; }
-    .stat-value { font-size: 1.5rem; color: #22c55e; }
-    .stat-label { font-size: 0.8rem; color: #64748b; }
-    input[type="number"] { width: 60px; padding: 8px; border-radius: 4px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; }
-    .section-title { display: flex; align-items: center; gap: 10px; margin-top: 30px; }
-    .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
-    .badge-tracking { background: #22c55e; color: white; }
+    .btn-quit { background: #ef4444; color: white; }
+    a.home { color: #22c55e; margin-left: 20px; }
   </style>
 </head>
 <body>
-  <h1>📡 Content Tracking Admin</h1>
-  <p><a href="/">← Volver</a> | <a href="/content-viewer.html">Ver Contenido Extraído →</a></p>
+  <a href="/" class="home">🏠 Inicio</a>
+  <h1>⚙️ Content Tracking Admin</h1>
   
-  <div class="actions">
-    <button class="btn btn-extract" onclick="extract()">📥 Extraer últimos</button>
-    <input type="number" id="limit" value="5" min="1" max="20">
-    <span>videos de cada creador</span>
-    <button class="btn btn-secondary" onclick="loadData()">🔄</button>
-    <div class="stats">
-      <div class="stat"><div class="stat-value" id="tTracking">0</div><div class="stat-label">TikTok Tracking</div></div>
-      <div class="stat"><div class="stat-value" id="yTracking">0</div><div class="stat-label">YT Tracking</div></div>
-    </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(this, 'tiktok')">🎵 TikTok</button>
+    <button class="tab-btn" onclick="switchTab(this, 'youtube')">📺 YouTube</button>
+    <button class="tab-btn" onclick="switchTab(this, 'linkedin')">💼 LinkedIn</button>
   </div>
   
-  <div id="status" style="margin-bottom:20px;color:#64748b;"></div>
-  
-  <div class="section-title">
-    <h2>🎵 TikTok</h2>
-    <span class="badge badge-tracking" id="tCountBadge"></span>
+  <div id="tiktok" class="tab-content active">
+    <h3>🎵 Creadores TikTok</h3>
+    <div id="tiktok-list"></div>
   </div>
-  <div id="tiktok" class="grid"><div class="loading">Cargando...</div></div>
   
-  <div class="section-title">
-    <h2>📺 YouTube</h2>
-    <span class="badge badge-tracking" id="yCountBadge"></span>
+  <div id="youtube" class="tab-content">
+    <h3>📺 Creadores YouTube</h3>
+    <div id="youtube-list"></div>
   </div>
-  <div id="youtube" class="grid"><div class="loading">Cargando...</div></div>
+  
+  <div id="linkedin" class="tab-content">
+    <h3>💼 LinkedIn</h3>
+    <div id="linkedin-list"></div>
+  </div>
 
   <script>
-    const API = window.location.protocol + '//' + window.location.hostname + ':3001';
-    let tiktokData = [], youtubeData = [];
-    let trackingData = [];
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
     
-    async function loadData() {
-      document.getElementById('status').textContent = 'Cargando...';
-      
-      try {
-        const [tRes, yRes, trackRes] = await Promise.all([
-          fetch(API + '/api/creators'),
-          fetch(API + '/api/creators/youtube'),
-          fetch(API + '/api/tracking/list')
-        ]);
-        
-        tiktokData = await tRes.json();
-        youtubeData = await yRes.json();
-        trackingData = await trackRes.json();
-        
-        render('tiktok', tiktokData);
-        render('youtube', youtubeData);
-        
-        const tTrack = trackingData.filter(t => t.plataforma === 'tiktok').length;
-        const yTrack = trackingData.filter(t => t.plataforma === 'youtube').length;
-        
-        document.getElementById('tTracking').textContent = tTrack;
-        document.getElementById('yTracking').textContent = yTrack;
-        document.getElementById('tCountBadge').textContent = tTrack + ' en tracking';
-        document.getElementById('yCountBadge').textContent = yTrack + ' en tracking';
-        document.getElementById('status').textContent = '✓ Listo';
-      } catch(e) {
-        document.getElementById('status').textContent = '✗ Error: ' + e.message;
+    function switchTab(btn, tab) {
+      var btns = document.querySelectorAll('.tab-btn');
+      for (var i = 0; i < btns.length; i++) { btns[i].classList.remove('active'); }
+      btn.classList.add('active');
+      var contents = document.querySelectorAll('.tab-content');
+      for (var i = 0; i < contents.length; i++) { contents[i].classList.remove('active'); }
+      document.getElementById(tab).classList.add('active');
+    }
+    
+    function renderCards(container, creators, tracking, plataforma) {
+      var ids = tracking.map(function(x) { return x.creator_id; });
+      var html = '';
+      for (var i = 0; i < creators.length; i++) {
+        var c = creators[i];
+        var inTrack = ids.indexOf(c.id) > -1;
+        html += '<div class="card ' + (inTrack ? 'active' : '') + '">';
+        html += '<div class="name">' + (c.display_name || c.channel_name || c.username) + '</div>';
+        html += '<div class="meta">' + (c.categoria || 'Tech') + '</div>';
+        html += '<button class="btn ' + (inTrack ? 'btn-quit' : 'btn-add') + '" ' +
+          'onclick="toggle(\'' + c.id + '\',\'' + plataforma + '\')">' + 
+          (inTrack ? 'Quitar' : 'Añadir') + '</button></div>';
       }
+      document.getElementById(container).innerHTML = html || 'No hay creadores';
     }
     
-    function isTracking(creatorId, plataforma) {
-      return trackingData.some(t => t.creator_id === creatorId && t.plataforma === plataforma && t.activo);
+    function toggle(id, plataforma) {
+      fetch(API + '/api/tracking/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({creator_id: id, plataforma: plataforma})
+      }).then(function() { loadAll(); });
     }
     
-    function render(platform, data) {
-      let html = '';
-      data.forEach(c => {
-        const name = platform === 'youtube' ? (c.channel_name || c.username) : (c.display_name || c.username);
-        const inTracking = isTracking(c.id, platform);
-        
-        html += '<div class="card ' + (inTracking ? 'tracking' : '') + '">' +
-          '<strong>' + name + '</strong><br>' +
-          '<small style="color:#64748b;">@' + c.username + '</small><br>' +
-          '<small style="color:#94a3b8;">' + (c.categoria || '') + ' · ' + formatNum(c.followers || c.subscribers) + '</small><br><br>' +
-          (inTracking 
-            ? '<button class="btn btn-remove" onclick="removeTracking(\'' + c.id + '\', \'' + platform + '\')">✕ Quitar</button>'
-            : '<button class="btn btn-add" onclick="addTracking(\'' + c.id + '\', \'' + platform + '\')">+ Añadir</button>'
-          ) +
-        '</div>';
+    function loadAll() {
+      fetch(API + '/api/creators').then(function(r) { return r.json(); }).then(function(data) {
+        fetch(API + '/api/tracking/list?plataforma=tiktok').then(function(t) { return t.json(); }).then(function(tracking) {
+          renderCards('tiktok-list', data, tracking, 'tiktok');
+        });
       });
-      document.getElementById(platform).innerHTML = html || 'No hay datos';
-    }
-    
-    function formatNum(n) {
-      if (!n) return '0';
-      if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
-      if (n >= 1000) return (n/1000).toFixed(0) + 'K';
-      return n;
-    }
-    
-    async function addTracking(creatorId, plataforma) {
-      try {
-        await fetch(API + '/api/tracking/add', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ creator_id: creatorId, plataforma })
+      fetch(API + '/api/creators/youtube').then(function(r) { return r.json(); }).then(function(data) {
+        fetch(API + '/api/tracking/list?plataforma=youtube').then(function(t) { return t.json(); }).then(function(tracking) {
+          renderCards('youtube-list', data, tracking, 'youtube');
         });
-        document.getElementById('status').textContent = '✓ Añadido al tracking';
-        loadData();
-      } catch(e) {
-        alert('Error: ' + e.message);
-      }
+      });
+      fetch(API + '/api/creators/linkedin').then(function(r) { return r.json(); }).then(function(data) {
+        var html = '';
+        for (var i = 0; i < data.length; i++) {
+          var c = data[i];
+          html += '<div class="card"><div class="name">' + (c.display_name || c.username) + '</div>';
+          html += '<div class="meta">' + (c.empresa || '') + ' - ' + (c.categoria || 'Tech') + '</div>';
+          html += '<a href="https://www.linkedin.com/company/' + c.username + '" target="_blank" class="btn btn-add">👁️ Ver</a></div>';
+        }
+        document.getElementById('linkedin-list').innerHTML = html || 'No hay creadores';
+      });
     }
     
-    async function removeTracking(creatorId, plataforma) {
-      try {
-        await fetch(API + '/api/tracking/remove', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ creator_id: creatorId, plataforma })
-        });
-        document.getElementById('status').textContent = '✓ Quitado del tracking';
-        loadData();
-      } catch(e) {
-        alert('Error: ' + e.message);
-      }
-    }
-    
-    async function extract() {
-      const limit = parseInt(document.getElementById('limit').value) || 5;
-      document.getElementById('status').textContent = '⏳ Extrayendo...';
-      
-      try {
-        const tRes = await fetch(API + '/api/tracking/extract', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plataforma: 'tiktok', limite: limit })
-        });
-        const tData = await tRes.json();
-        
-        const yRes = await fetch(API + '/api/tracking/extract', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plataforma: 'youtube', limite: limit })
-        });
-        const yData = await yRes.json();
-        
-        document.getElementById('status').textContent = '✓ Extraído: ' + (tData.extracted || 0) + ' TikTok, ' + (yData.extracted || 0) + ' YouTube';
-      } catch(e) {
-        document.getElementById('status').textContent = '✗ Error: ' + e.message;
-      }
-    }
-    
-    loadData();
+    loadAll();
   </script>
+
+  <div class="extract-section" style="margin-top:30px;padding:20px;background:#1e293b;border-radius:12px;">
+    <h3 style="color:#8b5cf6;margin-bottom:15px">📥 Extraer Contenido</h3>
+    <div style="display:flex;gap:15px;align-wrap:wrap">
+      <div-items:center;flex>
+        <label style="color:#64748b;font-size:0.9rem">Plataforma:</label>
+        <select id="extract-platform" style="background:#0f172a;border:1px solid #334155;color:white;padding:10px;border-radius:6px">
+          <option value="tiktok">🎵 TikTok</option>
+          <option value="youtube">📺 YouTube</option>
+        </select>
+      </div>
+      <div>
+        <label style="color:#64748b;font-size:0.9rem">Videos por creador:</label>
+        <input type="number" id="extract-limit" value="5" min="1" max="20" style="background:#0f172a;border:1px solid #334155;color:white;padding:10px;border-radius:6px;width:80px">
+      </div>
+      <button onclick="extractContent()" style="background:#8b5cf6;color:white;border:none;padding:12px 24px;border-radius:8px;cursor:pointer;font-size:1rem">🔄 Extraer Ahora</button>
+    </div>
+    <p id="extract-status" style="margin-top:15px;color:#64748b;font-size:0.9rem"></p>
+  </div>
+
+  <script>
+    function extractContent() {
+      var platform = document.getElementById('extract-platform').value;
+      var limit = document.getElementById('extract-limit').value;
+      var status = document.getElementById('extract-status');
+      
+      status.innerText = '⏳ Extrayendo...';
+      
+      fetch(API + '/api/tracking/extract', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({plataforma: platform, limite: parseInt(limit)})
+      })
+      .then(r => r.json())
+      .then(d => {
+        status.innerText = '✅ ' + (d.message || d.extracted + ' videos extraídos');
+        setTimeout(() => loadAll(), 3000);
+      })
+      .catch(e => {
+        status.innerText = '❌ Error: ' + e.message;
+      });
+    }
+  </script>
+
 </body>
 </html>

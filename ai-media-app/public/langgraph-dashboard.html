@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤖 MiMultiMax - Agentes Especializados</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#fff;padding:20px}
+h1{margin-bottom:10px;color:#8b5cf6}
+h2{color:#64748b;font-size:14px;margin:20px 0 10px}
+.container{max-width:1400px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.status-badge{background:#10b981;padding:5px 15px;border-radius:20px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.card{background:#1e293b;border-radius:12px;padding:20px}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+.card-icon{font-size:24px}
+.card-title{font-weight:bold;font-size:18px}
+.card-desc{color:#64748b;font-size:14px}
+.agent{background:#0f172a;padding:15px;border-radius:8px;margin-bottom:10px;border-left:4px solid}
+.agent-researcher{border-color:#3b82f6}
+.agent-coder{border-color:#10b981}
+.agent-finance{border-color:#f59e0b}
+.agent-content{border-color:#ec4899}
+.agent-writer{border-color:#8b5cf6}
+.agent-name{font-weight:bold;margin-bottom:5px}
+.agent-role{color:#64748b;font-size:12px}
+.graph{background:#1e293b;border-radius:12px;padding:40px;margin-bottom:20px;position:relative;min-height:350px}
+.node{position:absolute;padding:15px 20px;border-radius:10px;font-weight:bold;cursor:pointer;transition:all 0.3s}
+.node:hover{transform:scale(1.1);box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+.node-router{background:#3b82f6;top:10%;left:5%;border-radius:50%;width:80px;height:80px;display:flex;align-items:center;justify-content:center;text-align:center}
+.node-researcher{background:#3b82f6;top:35%;left:15%}
+.node-coder{background:#10b981;top:35%;left:38%}
+.node-finance{background:#f59e0b;top:35%;left:61%}
+.node-content{background:#ec4899;top:70%;left:38%}
+.node-writer{background:#8b5cf6;top:70%;left:61%}
+.btn{background:#8b5cf6;color:#fff;padding:12px 24px;border:none;border-radius:8px;cursor:pointer;font-size:14px;margin:5px}
+.btn:hover{background:#7c3aed}
+.input{background:#0f172a;color:#fff;padding:12px;border:1px solid #334155;border-radius:8px;width:70%;margin-right:10px}
+textarea{background:#0f172a;color:#fff;padding:12px;border:1px solid #334155;border-radius:8px;width:100%;min-height:100px}
+.logs{background:#0f172a;border-radius:8px;padding:15px;max-height:200px;overflow-y:auto;font-family:monospace;font-size:12px}
+.memory{background:#0f172a;border-radius:8px;padding:15px;font-size:12px}
+.memory-item{padding:8px;border-bottom:1px solid #334155}
+.memory-key{color:#8b5cf6;font-weight:bold}
+pre{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>🤖 MiMultiMax - Agentes Especializados</h1>
+<span class="status-badge" id="status">🟢 Online</span>
+</div>
+
+<div class="grid">
+<div class="card">
+<h2>📋 AGENTES DISPONIBLES</h2>
+<div class="agent agent-researcher">
+<div class="agent-name">🔍 Researcher</div>
+<div class="agent-role">Investigador - Busca y analiza información</div>
+</div>
+<div class="agent agent-coder">
+<div class="agent-name">💻 Coder</div>
+<div class="agent-role">Programador - Genera código Frontend/Backend</div>
+</div>
+<div class="agent agent-finance">
+<div class="agent-name">💰 Finance</div>
+<div class="agent-role">Analista Financiero - Estadísticas y presupuestos</div>
+</div>
+<div class="agent agent-content">
+<div class="agent-name">📺 Content</div>
+<div class="agent-role">Gestor de Contenido - Transcribe y formatea</div>
+</div>
+<div class="agent agent-writer">
+<div class="agent-name">✍️ Writer</div>
+<div class="agent-role">Redactor - Escribe y resume contenido</div>
+</div>
+</div>
+
+<div class="card">
+<h2>🔗 FLUJO DE TRABAJO</h2>
+<div class="graph">
+<div class="node node-router" title="Determina qué agente usar">📤<br>Router</div>
+<div class="node node-researcher">🔍<br>Researcher</div>
+<div class="node node-coder">💻<br>Coder</div>
+<div class="node node-finance">💰<br>Finance</div>
+<div class="node node-content">📺<br>Content</div>
+<div class="node node-writer">✍️<br>Writer</div>
+<svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none">
+<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><polygon points="0 0, 6 3, 0 6" fill="#64748b"/></marker></defs>
+<line x1="11%" y1="18%" x2="20%" y2="32%" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="11%" y1="18%" x2="43%" y2="32%" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="11%" y1="18%" x2="66%" y2="32%" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="26%" y1="42%" x2="45%" y2="60%" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="49%" y1="42%" x2="45%" y2="60%" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="72%" y1="42%" x2="45%" y2="60%" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>
+</div>
+<div style="text-align:center;color:#64748b;font-size:12px">Los agentes comparten memoria y se comunican entre sí</div>
+</div>
+</div>
+
+<div class="card" style="grid-column:1/-1">
+<h2>🚀 EJECUTAR TAREA</h2>
+<div style="display:flex;gap:10px;margin-bottom:15px">
+<input class="input" id="taskInput" placeholder="Describe tu tarea (ej: 'Investiga sobre IA y crea una web')">
+<button class="btn" onclick="runTask()">▶ Ejecutar</button>
+<button class="btn" onclick="clearMemory()">🗑️ Limpiar Memoria</button>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+<div>
+<h2>📝 LOGS</h2>
+<div class="logs" id="logs">Esperando tarea...</div>
+</div>
+<div>
+<h2>🧠 MEMORIA COMPARTIDA</h2>
+<div class="memory" id="memory">-</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+var sessionId = 'session_' + Date.now();
+
+function log(msg) {
+  var logs = document.getElementById('logs');
+  var time = new Date().toLocaleTimeString();
+  logs.innerHTML = '<div>[' + time + '] ' + msg + '</div>' + logs.innerHTML;
+}
+
+function runTask() {
+  var task = document.getElementById('taskInput').value;
+  if(!task) return alert('Escribe una tarea');
+  
+  log('📤 Enviando tarea: ' + task.substring(0,50) + '...');
+  
+  fetch(API + '/api/mibimax/run', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({task: task, session_id: sessionId})
+  }).then(function(r){return r.json()}).then(function(data){
+    log('✅ Completado: ' + (data.status || data.error));
+    if(data.results) {
+      Object.keys(data.results).forEach(function(k){
+        log('📦 ' + k + ': Listo');
+      });
+    }
+    loadMemory();
+  }).catch(function(e){
+    log('❌ Error: ' + e.message);
+  });
+}
+
+function loadMemory() {
+  fetch(API + '/api/mibimax/memory/' + sessionId).then(function(r){return r.json()}).then(function(data){
+    var html = '';
+    Object.keys(data).forEach(function(k){
+      html += '<div class="memory-item"><span class="memory-key">' + k + ':</span> ' + JSON.stringify(data[k]).substring(0,100) + '</div>';
+    });
+    document.getElementById('memory').innerHTML = html || 'Sin memoria';
+  }).catch(function(){
+    document.getElementById('memory').innerHTML = 'Error cargando';
+  });
+}
+
+function clearMemory() {
+  sessionId = 'session_' + Date.now();
+  document.getElementById('memory').innerHTML = 'Memoria limpiada';
+  log('🗑️ Memoria limpiada');
+}
+
+// Check status
+fetch(API + '/api/mibimax/status').then(function(r){return r.json()}).then(function(data){
+  document.getElementById('status').textContent = '🟢 ' + (data.status || 'Online');
+}).catch(function(){
+  document.getElementById('status').textContent = '🔴 Offline';
+});
+</script>
+</body>
+</html>

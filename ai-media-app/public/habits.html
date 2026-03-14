@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🎯 Habit Tracker - OpenClaw</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; border-bottom: 1px solid #2a2a3e; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #ec4899, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+    .stat-card-gradient(135deg { background: linear, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 20px; text-align: center; }
+    .stat-value { font-size: 2.5rem; font-weight: bold; color: #ec4899; }
+    .stat-label { color: #64748b; font-size: 0.85rem; }
+    .habits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+    .habit-card { background: linear-gradient(135deg, #2e 01a1a%, #12121a 100%); border-radius: 16px; padding: 20px; border: 2px solid #2a2a3e; cursor: pointer; transition: all 0.3s; text-align: center; }
+    .habit-card:hover { transform: translateY(-3px); }
+    .habit-card.completed { border-color: #22c55e; background: linear-gradient(135deg, #22c55e20 0%, #12121a 100%); }
+    .habit-icon { font-size: 3rem; margin-bottom: 10px; }
+    .habit-name { font-size: 1.1rem; font-weight: 600; }
+    .habit-streak { color: #f59e0b; font-size: 0.85rem; margin-top: 8px; }
+    .chart-card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; margin-top: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>🎯 Habit Tracker</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="stats-grid" id="statsGrid"></div>
+    
+    <div class="habits-grid" id="habitsGrid"></div>
+    
+    <div class="chart-card">
+      <canvas id="weeklyChart" height="100"></canvas>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    let habits = [];
+    let weeklyChart;
+    
+    function loadStats() {
+      fetch(API + '/habits/stats')
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card"><div class="stat-value">${data.totalHabits}</div><div class="stat-label">Total Hábitos</div></div>
+            <div class="stat-card"><div class="stat-value">${data.completedToday}</div><div class="stat-label">Completados Hoy</div></div>
+            <div class="stat-card"><div class="stat-value">${data.completionRate}%</div><div class="stat-label">Tasa de Éxito</div></div>
+          `;
+        });
+    }
+    
+    function loadHabits() {
+      fetch(API + '/habits/list')
+        .then(r => r.json())
+        .then(data => {
+          habits = data.habits;
+          const today = new Date().toISOString().split('T')[0];
+          const todayLogs = data.logs.filter(l => l.date === today).map(l => l.habitId);
+          
+          document.getElementById('habitsGrid').innerHTML = habits.map(h => {
+            const completed = todayLogs.includes(h.id);
+            return `<div class="habit-card ${completed ? 'completed' : ''}" onclick="toggleHabit(${h.id})">
+              <div class="habit-icon">${h.icon}</div>
+              <div class="habit-name">${h.name}</div>
+              <div class="habit-streak">🔥 ${data.streaks[h.id] || 0} días</div>
+            </div>`;
+          }).join('');
+        });
+    }
+    
+    function loadWeekly() {
+      fetch(API + '/habits/weekly')
+        .then(r => r.json())
+        .then(data => {
+          const labels = data.map(d => d.date);
+          const values = data.map(d => d.completed);
+          
+          if (weeklyChart) weeklyChart.destroy();
+          weeklyChart = new Chart(document.getElementById('weeklyChart'), {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{ label: 'Hábitos completados', data: values, backgroundColor: '#ec4899' }]
+            },
+            options: {
+              responsive: true,
+              scales: {
+                y: { beginAtZero: true, grid: { color: '#2a2a3e' }, ticks: { color: '#64748b' } },
+                x: { grid: { color: '#2a2a3e' }, ticks: { color: '#64748b' } }
+              },
+              plugins: { legend: { labels: { color: '#94a3b8' } } }
+            }
+          });
+        });
+    }
+    
+    function toggleHabit(id) {
+      fetch(API + '/habits/toggle?id=' + id, { method: 'POST' })
+        .then(() => {
+          loadHabits();
+          loadStats();
+          loadWeekly();
+        });
+    }
+    
+    loadStats();
+    loadHabits();
+    loadWeekly();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

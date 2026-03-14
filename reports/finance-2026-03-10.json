@@ -1,0 +1,14 @@
+{
+  "type": "finance",
+  "generated": "2026-03-10T17:08:22.113Z",
+  "sections": [
+    {
+      "title": "Resumen Financiero",
+      "content": "Ingresos: €3000.00\nGastos: €466.48\nBalance: €2533.52"
+    },
+    {
+      "title": "Top Gastos",
+      "content": "Supermercado: €239.50\nServicios: €120.00\nRestaurantes: €45.00\nTransporte: €35.00\nNetflix: €15.99"
+    }
+  ]
+}

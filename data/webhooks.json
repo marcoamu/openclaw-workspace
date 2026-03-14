@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1773162664700,
+    "source": "test",
+    "event": "event",
+    "data": {
+      "mensaje": "hola"
+    },
+    "timestamp": "2026-03-10T17:11:04.700Z"
+  }
+]

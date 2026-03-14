@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🔗 Webhooks - OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #06b6d4, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; }
+    .card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; margin-bottom: 20px; }
+    .card h2 { color: #06b6d4; margin-bottom: 15px; }
+    .endpoint { background: #0a0a0f; padding: 15px; border-radius: 8px; margin: 10px 0; }
+    .endpoint-url { color: #22d3ee; font-family: monospace; word-break: break-all; }
+    .endpoint-desc { color: #64748b; font-size: 0.85rem; margin-top: 5px; }
+    .log-list { max-height: 400px; overflow-y: auto; }
+    .log-item { background: #0a0a0f; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #06b6d4; }
+    .log-source { color: #06b6d4; font-weight: bold; }
+    .log-event { color: #94a3b8; font-size: 0.85rem; }
+    .log-time { color: #64748b; font-size: 0.75rem; }
+    .log-data { color: #64748b; font-size: 0.8rem; margin-top: 8px; font-family: monospace; }
+    .form-btn { background: #06b6d4; color: #000; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+    .form-btn:hover { background: #0891b2; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>🔗 Webhooks</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div class="card">
+      <h2>📡 Endpoints Disponibles</h2>
+      <div class="endpoint">
+        <div class="endpoint-url">POST /api/webhooks/github</div>
+        <div class="endpoint-desc">Recibe eventos de GitHub (push, PR, etc)</div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-url">POST /api/webhooks/telegram</div>
+        <div class="endpoint-desc">Recibe mensajes de Telegram</div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-url">POST /api/webhooks/ifttt</div>
+        <div class="endpoint-desc">Recibe eventos de IFTTT</div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-url">POST /api/webhooks/zapier</div>
+        <div class="endpoint-desc">Recibe eventos de Zapier</div>
+      </div>
+      <div class="endpoint">
+        <div class="endpoint-url">POST /api/webhooks/receive?source=xxx</div>
+        <div class="endpoint-desc">Endpoint genérico</div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2>📋 Últimos Webhooks</h2>
+      <button class="form-btn" onclick="loadLogs()">🔄 Actualizar</button>
+      <div class="log-list" id="logList" style="margin-top:15px"></div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    
+    function loadLogs() {
+      fetch(API + '/webhooks/logs')
+        .then(r => r.json())
+        .then(data => {
+          const list = document.getElementById('logList');
+          if (data.logs.length === 0) {
+            list.innerHTML = '<p style="color:#64748b">No hay webhooks recibidos aún</p>';
+            return;
+          }
+          list.innerHTML = data.logs.map(log => 
+            '<div class="log-item"><span class="log-source">' + log.source + '</span> <span class="log-event">' + log.event + '</span> <span class="log-time">' + new Date(log.timestamp).toLocaleString() + '</span><div class="log-data">' + JSON.stringify(log.data).substring(0, 200) + '</div></div>'
+          ).join('');
+        });
+    }
+    
+    loadLogs();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

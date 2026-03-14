@@ -3,210 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Iran-US Conflict - Cronología</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <title>Conflicto de Irán - Marzo 2026</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #1a0a0a 0%, #0a0a0f 100%); color: #fff; min-height: 100vh; }
-    .header { background: linear-gradient(135deg, #991b1b, #dc2626); padding: 30px; text-align: center; }
-    .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
-    .header p { opacity: 0.9; }
-    .live { background: #dc2626; color: white; padding: 5px 15px; border-radius: 20px; font-size: 0.8rem; display: inline-block; margin-top: 10px; animation: pulse 2s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
-    
-    .stats { display: flex; justify-content: center; gap: 20px; padding: 20px; background: #121212; flex-wrap: wrap; }
-    .stat { background: #1a1a1a; padding: 15px 25px; border-radius: 12px; text-align: center; border: 1px solid #333; }
-    .stat-value { font-size: 2rem; font-weight: bold; color: #ef4444; }
-    .stat-label { color: #888; font-size: 0.9rem; margin-top: 5px; }
-    
-    .container { max-width: 900px; margin: 0 auto; padding: 30px; }
-    
-    .day { margin-bottom: 50px; }
-    .day-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
-    .day-badge { padding: 10px 25px; border-radius: 25px; font-weight: bold; font-size: 1.1rem; }
-    .day.today { background: #dc2626; color: white; }
-    .day.yesterday { background: #f59e0b; color: black; }
-    .day.date { background: #1a1a1a; color: #888; border: 1px solid #333; }
-    .day-date { color: #666; font-size: 1.2rem; }
-    
-    .event { background: #1a1a1a; border-left: 4px solid #dc2626; padding: 20px; margin-bottom: 15px; border-radius: 0 12px 12px 0; }
-    .event.warning { border-color: #f59e0b; }
-    .event.info { border-color: #3b82f6; }
-    .event.success { border-color: #22c55e; }
-    .event.critical { border-color: #dc2626; background: #2a0a0a; }
-    
-    .event-time { color: #f59e0b; font-size: 0.85rem; margin-bottom: 8px; font-weight: 500; }
-    .event h3 { margin-bottom: 10px; font-size: 1.1rem; }
-    .event p { color: #aaa; line-height: 1.6; }
-    .casualties { display: inline-block; background: rgba(239,68,68,0.2); color: #ef4444; padding: 5px 12px; border-radius: 15px; font-size: 0.85rem; margin-top: 10px; }
-    .location { display: inline-block; background: rgba(59,130,246,0.2); color: #60a5fa; padding: 3px 10px; border-radius: 10px; font-size: 0.8rem; margin-left: 10px; }
-    
-    .impact { margin-top: 40px; }
-    .impact h2 { margin-bottom: 20px; color: #f59e0b; }
-    .impact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
-    .impact-card { background: #1a1a1a; padding: 20px; border-radius: 12px; text-align: center; }
-    .impact-card h3 { font-size: 1.5rem; margin-bottom: 10px; }
-    .impact-card.up { color: #22c55e; }
-    .impact-card.down { color: #ef4444; }
-    .impact-card.neutral { color: #f59e0b; }
-    .impact-card p { color: #888; font-size: 0.9rem; }
-    
-    .footer { text-align: center; padding: 30px; color: #666; font-size: 0.9rem; }
-    
-    @media (max-width: 768px) {
-      .header h1 { font-size: 1.8rem; }
-      .stats { gap: 10px; }
-      .stat { padding: 10px 15px; }
-      .stat-value { font-size: 1.5rem; }
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f23; color: #e2e8f0; line-height: 1.6; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { color: #ef4444; padding: 20px 0; border-bottom: 2px solid #333; }
+    h2 { color: #f97316; margin: 30px 0 15px; }
+    .date { color: #64748b; font-size: 0.9rem; }
+    .event { background: #1e293b; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #ef4444; }
+    .impact { background: #164e63; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #06b6d4; }
+    table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #1e293b; color: #f97316; }
+    .back { display: inline-block; margin-bottom: 20px; color: #8b5cf6; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>⚔️ Iran - Estados Unidos</h1>
-    <p>Conflicto en escalada - Marzo 2026</p>
-    <div class="live">🔴 EN VIVO</div>
-  </div>
-  
-  <div class="stats">
-    <div class="stat">
-      <div class="stat-value">3+</div>
-      <div class="stat-label">Días de conflicto</div>
-    </div>
-    <div class="stat">
-      <div class="stat-value">555+</div>
-      <div class="stat-label">Muertos en Irán</div>
-    </div>
-    <div class="stat">
-      <div class="stat-value">3</div>
-      <div class="stat-label">Tropas USA muertas</div>
-    </div>
-    <div class="stat">
-      <div class="stat-value">12+</div>
-      <div class="stat-label">Muertos en Israel</div>
-    </div>
-  </div>
-  
   <div class="container">
-    <!-- LUNES 3 MARZO - HOY -->
-    <div class="day">
-      <div class="day-header">
-        <span class="day-badge today">🔥 HOY</span>
-        <span class="day-date">Lunes 3 Marzo 2026</span>
-      </div>
-      
-      <div class="event critical">
-        <div class="event-time">Mañana</div>
-        <h3>☢️ Iran lanza ola de misiles contra Israel</h3>
-        <p>Irán responde con una barrage de misiles hacia múltiples ciudades israelís. Las defensas aéreas están activas en todo el país.</p>
-        <span class="location">Israel Central</span>
-      </div>
-      
-      <div class="event critical">
-        <div class="event-time">02:00 UTC</div>
-        <h3>💥 Impacto en base militar estadounidense</h3>
-        <p>Misiles iraníes alcanzan una base militar en Erbil, Irak (área kurda). Reportes de daños significativos.</p>
-        <span class="casualties">Base美军 en Erbil</span>
-      </div>
-      
-      <div class="event warning">
-        <div class="event-time">01:00 UTC</div>
-        <h3>🇺🇸 Segunda ola de ataques</h3>
-        <p>Estados Unidos e Israel lanzan segunda ronda de ataques contra instalaciones iraníes. Objetivos militares y de infraestructura.</p>
-      </div>
+    <a href="/" class="back">← Volver</a>
+    <h1>📜 Conflicto de Irán - Marzo 2026</h1>
+    <p class="date">Última actualización: 11 de Marzo de 2026</p>
+    
+    <h2>📅 11 de Marzo de 2026</h2>
+    <div class="event">
+      <p><strong>Conflicto en curso</strong> - Ataques iraníes contra infraestructura civil y redes de transporte en todo el Golfo.</p>
+    </div>
+    <div class="event">
+      <p><strong>10 de Marzo:</strong> Fuerza de EE.UU. destruyó 16 minadores cerca del Estrecho de Ormuz.</p>
     </div>
     
-    <!-- DOMINGO 2 MARZO -->
-    <div class="day">
-      <div class="day-header">
-        <span class="day-badge yesterday">📅 AYER</span>
-        <span class="day-date">Domingo 2 Marzo 2026</span>
-      </div>
-      
-      <div class="event critical">
-        <div class="event-time">18:00 UTC</div>
-        <h3>🏘️ Beit Shemesh alcanzado</h3>
-        <p>Misil iraníllega a ciudad israelís cerca de Jerusalem. Primer impacto civil significativo.</p>
-        <span class="casualties">9 Muertos, 20 Heridos</span>
-      </div>
-      
-      <div class="event critical">
-        <div class="event-time">15:00 UTC</div>
-        <h3>🇦🇪 Misiles alcanzan Dubai</h3>
-        <p>Emiratos Árabes Unidos confirma que领土 fue alcanzada por misiles iraníes. Primer impacto en país del Golfo.</p>
-        <span class="location">Dubai, EAU</span>
-      </div>
-      
-      <div class="event warning">
-        <div class="event-time">12:00 UTC</div>
-        <h3>⚔️ Trump: "4 semanas o menos"</h3>
-        <p>El Presidente Trump indica que la operación militar podría concluir en 4 semanas o menos.</p>
-      </div>
-      
-      <div class="event warning">
-        <div class="event-time">10:00 UTC</div>
-        <h3>🇺🇸 Primeras bajas美军</h3>
-        <p>Pentágono confirma 3 tropas estadounidenses muertas en el conflicto. Primeras bajas militares de USA.</p>
-        <span class="casualties">3 Muertos美军</span>
-      </div>
-      
-      <div class="event info">
-        <div class="event-time">08:00 UTC</div>
-        <h3>✈️ Escalada aérea</h3>
-        <p>Intensificación de ataques aéreos por parte de USA e Israel contra objetivos iraníes.</p>
-      </div>
-    </div>
-    
-    <!-- SÁBADO 1 MARZO -->
-    <div class="day">
-      <div class="day-header">
-        <span class="day-badge date">📅 SÁBADO</span>
-        <span class="day-date">Sábado 1 Marzo 2026</span>
-      </div>
-      
-      <div class="event critical">
-        <div class="event-time">Ataque inicial</div>
-        <h3>🚀 Ataque USA + Israel</h3>
-        <p>Estados Unidos e Israel lanzan ataques coordinados contra instalaciones iraníes (nucleares, militares, infraestructura).</p>
-      </div>
-      
-      <div class="event warning">
-        <div class="event-time">Previo al ataque</div>
-        <h3>☠️ Muerte de Khamenei</h3>
-        <p>El Líder Supremo de Irán muere, creando vacío de poder y aumentando tensiones.</p>
-      </div>
-    </div>
-    
-    <!-- IMPACTO EN MERCADOS -->
+    <h2>💀 Impacto Humanitario</h2>
     <div class="impact">
-      <h2>📊 Impacto en Mercados</h2>
-      <div class="impact-grid">
-        <div class="impact-card up">
-          <h3>🪙 Gold</h3>
-          <p>▲ Subiendo</p>
-          <p>Refugio seguro</p>
-        </div>
-        <div class="impact-card down">
-          <h3>🛢️ Oil</h3>
-          <p>▼ Bajando</p>
-          <p>Miedo a recession</p>
-        </div>
-        <div class="impact-card neutral">
-          <h3>₿ Bitcoin</h3>
-          <p>━ Volátil</p>
-          <p>Caída inicial, recover</p>
-        </div>
-        <div class="impact-card up">
-          <h3>💵 Dólar</h3>
-          <p>▲ Subiendo</p>
-          <p>Safe Haven</p>
-        </div>
-      </div>
+      <ul>
+        <li>Más de 1,000 muertes</li>
+        <li>Cientos de miles de viajeros atrapados</li>
+        <li>Crisis humanitaria en curso</li>
+        <li>Interrupciones en envíos globales</li>
+      </ul>
     </div>
     
-    <div class="footer">
-      <p>📊 Actualizado: 3 Marzo 2026, 12:00 UTC</p>
-      <p>Fuentes: YouTube News, Google News, CSIS, Al Jazeera</p>
+    <h2>📊 Impacto Económico</h2>
+    <div class="impact">
+      <ul>
+        <li>Amenazas a envíos en Estrecho de Ormuz</li>
+        <li>Disrupción de cadenas de suministro</li>
+        <li>Aumento de precios de materiales</li>
+        <li>Preocupación global energética</li>
+      </ul>
+    </div>
+    
+    <h2>📆 Cronología</h2>
+    <table>
+      <tr><th>Fecha</th><th>Evento</th></tr>
+      <tr><td>28 Feb 2026</td><td>Inicio de ataques aéreos de EE.UU. e Israel</td></tr>
+      <tr><td>Feb 2026</td><td>Protestas antigubernamentales en Irán</td></tr>
+      <tr><td>10 Mar 2026</td><td>EE.UU. destruye 16 minadores</td></tr>
+      <tr><td>11 Mar 2026</td><td>Conflictos continúan</td></tr>
+    </table>
+    
+    <h2>🌍 Reacciones Internacionales</h2>
+    <div class="event">
+      <p><strong>ONU:</strong> Resolución condenando ataques de Irán</p>
+      <p><strong>Rusia/China:</strong> Condenan ataques iniciales</p>
+      <p><strong>OTAN:</strong> Aliados divididos</p>
     </div>
   </div>
 </body>

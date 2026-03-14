@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🎨 ComfyUI Prompts</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #8b5cf6; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+    .stat { background: #1e293b; padding: 20px; border-radius: 12px; text-align: center; }
+    .stat-value { font-size: 2rem; font-weight: bold; }
+    .stat-label { font-size: 0.85rem; color: #64748b; }
+    .stat.pending .stat-value { color: #f59e0b; }
+    .stat.synced .stat-value { color: #3b82f6; }
+    .stat.completed .stat-value { color: #22c55e; }
+    
+    .form-section { background: #1e293b; border-radius: 16px; padding: 25px; margin-bottom: 30px; }
+    .form-section h2 { margin-bottom: 20px; color: #8b5cf6; }
+    label { display: block; margin-bottom: 8px; color: #94a3b8; font-size: 0.9rem; }
+    textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: white; padding: 15px; border-radius: 8px; min-height: 100px; font-size: 1rem; margin-bottom: 15px; }
+    textarea:focus { outline: none; border-color: #8b5cf6; }
+    .btn { background: #8b5cf6; color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+    .btn:hover { background: #7c3aed; }
+    .btn-secondary { background: #334155; }
+    
+    .prompts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px; }
+    .prompt-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+    .prompt-card:hover { border-color: #8b5cf6; }
+    .prompt-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px; }
+    .prompt-status { padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; }
+    .status-pending { background: #f59e0b20; color: #f59e0b; }
+    .status-synced { background: #3b82f620; color: #3b82f6; }
+    .status-processing { background: #8b5cf620; color: #8b5cf6; }
+    .status-completed { background: #22c55e20; color: #22c55e; }
+    .status-failed { background: #ef444420; color: #ef4444; }
+    
+    .prompt-label { font-size: 0.8rem; color: #64748b; margin-bottom: 5px; }
+    .prompt-text { background: #0f172a; padding: 12px; border-radius: 8px; font-size: 0.9rem; line-height: 1.5; margin-bottom: 15px; max-height: 150px; overflow-y: auto; }
+    .prompt-meta { font-size: 0.8rem; color: #64748b; }
+    
+    .actions { display: flex; gap: 10px; margin-top: 15px; }
+    .btn-sm { padding: 8px 16px; font-size: 0.85rem; border-radius: 6px; cursor: pointer; }
+    .btn-delete { background: #ef4444; color: white; border: none; }
+    
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+    .tab.active { background: #8b5cf6; color: white; border-color: #8b5cf6; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>🎨 ComfyUI Prompts</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat pending">
+        <div class="stat-value" id="pending-count">0</div>
+        <div class="stat-label">Pendientes</div>
+      </div>
+      <div class="stat synced">
+        <div class="stat-value" id="synced-count">0</div>
+        <div class="stat-label">Sincronizados</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="processing-count">0</div>
+        <div class="stat-label">Procesando</div>
+      </div>
+      <div class="stat completed">
+        <div class="stat-value" id="completed-count">0</div>
+        <div class="stat-label">Completados</div>
+      </div>
+    </div>
+    
+    <!-- Add Form -->
+    <div class="form-section">
+      <h2>➕ Nuevo Prompt</h2>
+      <label>📝 Image Prompt *</label>
+      <textarea id="image-prompt" placeholder="Describe the image you want to generate..."></textarea>
+      
+      <label>🎬 Video Prompt (optional - for video generation based on image)</label>
+      <textarea id="video-prompt" placeholder="Describe the motion/animation for the video..."></textarea>
+      
+      <button class="btn" onclick="addPrompt()">✅ Guardar Prompt</button>
+    </div>
+    
+    <!-- Sync Button -->
+    <div style="margin-bottom: 20px;">
+      <button class="btn btn-secondary" onclick="syncPrompts()">🔄 Sincronizar con Agente Local</button>
+    </div>
+    
+    <!-- Prompts List -->
+    <div class="tabs">
+      <button class="tab active" onclick="filterPrompts('all', this)">Todos</button>
+      <button class="tab" onclick="filterPrompts('pending', this)">Pendientes</button>
+      <button class="tab" onclick="filterPrompts('synced', this)">Sincronizados</button>
+      <button class="tab" onclick="filterPrompts('completed', this)">Completados</button>
+    </div>
+    
+    <div id="prompts-list" class="prompts-grid">
+      <p style="color:#64748b">Cargando...</p>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    var allPrompts = [];
+    var currentFilter = 'all';
+    
+    function loadStats() {
+      fetch(API + '/api/comfyui/stats')
+        .then(r => r.json())
+        .then(s => {
+          document.getElementById('pending-count').innerText = s.pending || 0;
+          document.getElementById('synced-count').innerText = s.synced || 0;
+          document.getElementById('processing-count').innerText = s.processing || 0;
+          document.getElementById('completed-count').innerText = s.completed || 0;
+        });
+    }
+    
+    function loadPrompts() {
+      fetch(API + '/api/comfyui/prompts?limit=50')
+        .then(r => r.json())
+        .then(data => {
+          allPrompts = data;
+          renderPrompts();
+          loadStats();
+        });
+    }
+    
+    function renderPrompts() {
+      var filtered = currentFilter === 'all' ? allPrompts : allPrompts.filter(p => p.status === currentFilter);
+      
+      if (filtered.length === 0) {
+        document.getElementById('prompts-list').innerHTML = '<p style="color:#64748b">No hay prompts</p>';
+        return;
+      }
+      
+      var html = '';
+      filtered.forEach(p => {
+        var statusClass = 'status-' + p.status;
+        
+        html += '<div class="prompt-card">';
+        html += '<div class="prompt-header">';
+        html += '<span class="prompt-status ' + statusClass + '">' + p.status + '</span>';
+        html += '<span class="prompt-meta">' + new Date(p.created_at).toLocaleString() + '</span>';
+        html += '</div>';
+        
+        html += '<div class="prompt-label">📝 IMAGE PROMPT</div>';
+        html += '<div class="prompt-text">' + p.image_prompt + '</div>';
+        
+        if (p.video_prompt) {
+          html += '<div class="prompt-label">🎬 VIDEO PROMPT</div>';
+          html += '<div class="prompt-text">' + p.video_prompt + '</div>';
+        }
+        
+        if (p.image_url) {
+          html += '<div class="prompt-label">🖼️ Resultado</div>';
+          html += '<div class="prompt-text"><a href="' + p.image_url + '" target="_blank" style="color:#22c55e">Ver imagen</a></div>';
+        }
+        
+        html += '<div class="actions">';
+        if (p.status === 'pending' || p.status === 'failed') {
+          html += '<button class="btn-sm btn-delete" onclick="deletePrompt(\'' + p.id + '\')">🗑️</button>';
+        }
+        html += '</div></div>';
+      });
+      
+      document.getElementById('prompts-list').innerHTML = html;
+    }
+    
+    function filterPrompts(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderPrompts();
+    }
+    
+    function addPrompt() {
+      var imagePrompt = document.getElementById('image-prompt').value.trim();
+      var videoPrompt = document.getElementById('video-prompt').value.trim();
+      
+      if (!imagePrompt) {
+        alert('Image prompt es requerido');
+        return;
+      }
+      
+      fetch(API + '/api/comfyui/prompts', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ image_prompt: imagePrompt, video_prompt: videoPrompt })
+      })
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById('image-prompt').value = '';
+        document.getElementById('video-prompt').value = '';
+        loadPrompts();
+        alert('✅ Prompt guardado!');
+      })
+      .catch(e => alert('Error: ' + e.message));
+    }
+    
+    function deletePrompt(id) {
+      if (!confirm('¿Eliminar este prompt?')) return;
+      
+      fetch(API + '/api/comfyui/prompts/' + id, { method: 'DELETE' })
+        .then(() => loadPrompts());
+    }
+    
+    function syncPrompts() {
+      alert('💡 El agente local debe llamar a POST /api/comfyui/sync para obtener prompts');
+    }
+    
+    loadPrompts();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

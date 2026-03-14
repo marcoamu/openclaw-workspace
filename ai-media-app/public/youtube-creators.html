@@ -92,7 +92,9 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <div class="header">
+    <a href="/add-creator.html" style="background:#22c55e;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none">➕ Añadir Creador</a>
     <div>
       <a href="/" class="back-link">← Volver</a>
       <h1>📺 YouTube Creators Manager</h1>
@@ -178,6 +180,7 @@
 
   <div class="toast" id="toast">✅ Guardado</div>
 
+  <script src="/auth-check.js"></script>
   <script>
     const API = window.location.protocol + '//' + window.location.hostname + ':3001';
     let creators = [];
@@ -380,4 +383,5 @@ async function updateCreator(username) {
     fetchCreators();
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

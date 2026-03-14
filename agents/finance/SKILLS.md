@@ -40,3 +40,7 @@ clawhub run database-operations --query "SELECT * FROM research WHERE tags LIKE 
 - research.db (investigaciones)
 - YouTube API (videos)
 - Tavily (noticias)
+
+## APIs Finance
+- Yahoo Finance: datos bolsa/crypto
+- CoinGecko: crypto prices

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+venv/
+.env
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+
+# Backup
+backups/
+*.bak
+
+# Secrets
+*.pem
+credentials.json

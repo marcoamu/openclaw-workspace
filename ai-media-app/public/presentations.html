@@ -50,6 +50,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <div class="header">
     <h1>🎨 Presentaciones Creadas</h1>
     <a href="/" class="back-btn">🏠 Inicio</a>
@@ -57,6 +58,7 @@
   <div class="grid" id="presentations">
     <p>Cargando...</p>
   </div>
+  <script src="/auth-check.js"></script>
   <script>
     // Presentations list - manually configured
     const presentations = [
@@ -78,4 +80,5 @@
     `).join('');
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

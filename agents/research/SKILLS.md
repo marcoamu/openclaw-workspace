@@ -43,3 +43,7 @@ clawhub run data-analysis --file "datos.csv"
 ## API Keys
 - YouTube API: Configurada
 - Brave Search: Pendiente configurar
+
+## Context7 MCP
+- Documentación actualizada para librerías
+- Usa: 

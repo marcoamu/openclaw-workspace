@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📜 Logs Viewer</title>
+  <style>
+    body { font-family: monospace; background: #0f172a; color: #22c55e; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 { color: white; margin-bottom: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+    .tab.active { background: #22c55e; color: white; }
+    .log-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 15px; max-height: 70vh; overflow-y: auto; white-space: pre-wrap; font-size: 0.85rem; }
+    .refresh { background: #22c55e; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📜 Logs Viewer</h1>
+      <div>
+        <button class="refresh" onclick="loadLog()">🔄 Refresh</button>
+        <a href="/" class="back-btn">🏠</a>
+      </div>
+    </div>
+    
+    <div class="tabs">
+      <button class="tab active" onclick="switchLog('health', this)">Health</button>
+      <button class="tab" onclick="switchLog('backup', this)">Backup</button>
+      <button class="tab" onclick="switchLog('extraction', this)">Extraction</button>
+    </div>
+    
+    <div class="log-box" id="log-content">Loading...</div>
+  </div>
+
+  <script>
+    var currentLog = 'health';
+    
+    function switchLog(name, btn) {
+      currentLog = name;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      loadLog();
+    }
+    
+    function loadLog() {
+      var files = {
+        health: '/logs/health.log',
+        backup: '/logs/backup.log',
+        extraction: '/logs/cron-extraction.log'
+      };
+      
+      fetch(files[currentLog])
+        .then(r => r.text())
+        .then(text => {
+          var lines = text.split('\n').filter(l => l.trim()).slice(-50);
+          document.getElementById('log-content').innerText = lines.join('\n') || 'No logs';
+        })
+        .catch(() => {
+          document.getElementById('log-content').innerText = 'Log file not found';
+        });
+    }
+    
+    loadLog();
+    setInterval(loadLog, 10000);
+  </script>
+</body>
+</html>

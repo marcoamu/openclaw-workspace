@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📱 Reddit Trending</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #ff4500; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .subreddit-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 8px 16px; border-radius: 20px; cursor: pointer; }
+    .subreddit-btn.active { background: #ff4500; color: white; border-color: #ff4500; }
+    
+    .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+    .search-input { flex: 1; background: #1e293b; border: 1px solid #334155; padding: 12px 16px; border-radius: 8px; color: white; }
+    .btn { background: #ff4500; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; }
+    
+    .stats { display: flex; gap: 15px; margin-bottom: 20px; }
+    .stat { background: #1e293b; padding: 15px 20px; border-radius: 10px; }
+    .stat-value { font-size: 1.5rem; font-weight: bold; color: #ff4500; }
+    .stat-label { font-size: 0.8rem; color: #64748b; }
+    
+    .posts { display: flex; flex-direction: column; gap: 15px; }
+    .post { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+    .post:hover { border-color: #ff4500; }
+    .post-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .post-title { font-size: 1.05rem; font-weight: 600; }
+    .post-subreddit { color: #ff4500; font-size: 0.85rem; }
+    .post-meta { font-size: 0.8rem; color: #64748b; margin: 8px 0; }
+    .post-stats { display: flex; gap: 15px; font-size: 0.85rem; }
+    .stat-upvotes { color: #ff4500; }
+    .stat-comments { color: #7193ff; }
+    .post-link { display: inline-block; margin-top: 10px; color: #22c55e; text-decoration: none; }
+    
+    .loading { text-align: center; padding: 40px; color: #64748b; }
+    .loading-spinner { font-size: 2rem; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📱 Reddit Trending</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div class="filters">
+      <button class="subreddit-btn active" onclick="filterSub('all')">📊 All</button>
+      <button class="subreddit-btn" onclick="filterSub('technology')">💻 Technology</button>
+      <button class="subreddit-btn" onclick="filterSub('ArtificialIntelligence')">🤖 AI</button>
+      <button class="subreddit-btn" onclick="filterSub('MachineLearning')">🧠 ML</button>
+      <button class="subreddit-btn" onclick="filterSub('programming')">💾 Programming</button>
+      <button class="subreddit-btn" onclick="filterSub('javascript')">📜 JavaScript</button>
+      <button class="subreddit-btn" onclick="filterSub('python')">🐍 Python</button>
+    </div>
+    
+    <div class="search-box">
+      <input type="text" id="search" class="search-input" placeholder="🔍 Buscar en posts...">
+      <button class="btn" onclick="loadPosts()">🔄 Actualizar</button>
+    </div>
+    
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value" id="total-posts">0</div>
+        <div class="stat-label">Posts</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="total-upvotes">0</div>
+        <div class="stat-label">Total Upvotes</div>
+      </div>
+    </div>
+    
+    <div id="posts" class="posts">
+      <div class="loading"><div class="loading-spinner">⏳</div>Cargando posts...</div>
+    </div>
+  </div>
+
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    var allPosts = [];
+    var currentSub = 'all';
+    
+    function filterSub(sub) {
+      currentSub = sub;
+      document.querySelectorAll('.subreddit-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      renderPosts();
+    }
+    
+    function renderPosts() {
+      var search = document.getElementById('search').value.toLowerCase();
+      var filtered = allPosts;
+      
+      if (currentSub !== 'all') {
+        filtered = filtered.filter(p => p.subreddit === currentSub);
+      }
+      
+      if (search) {
+        filtered = filtered.filter(p => p.title.toLowerCase().includes(search));
+      }
+      
+      var totalUpvotes = filtered.reduce((sum, p) => sum + p.score, 0);
+      document.getElementById('total-posts').innerText = filtered.length;
+      document.getElementById('total-upvotes').innerText = totalUpvotes.toLocaleString();
+      
+      var html = '';
+      filtered.slice(0, 30).forEach(function(post) {
+        html += '<div class="post">';
+        html += '<div class="post-header">';
+        html += '<div class="post-title">' + post.title + '</div>';
+        html += '<div class="post-subreddit">r/' + post.subreddit + '</div>';
+        html += '</div>';
+        html += '<div class="post-meta">by ' + post.author + '</div>';
+        html += '<div class="post-stats">';
+        html += '<span class="stat-upvotes">🠭 ' + post.score.toLocaleString() + '</span>';
+        html += '<span class="stat-comments">💬 ' + post.num_comments.toLocaleString() + '</span>';
+        html += '</div>';
+        html += '<a href="' + post.permalink + '" target="_blank" class="post-link">🔗 Ver en Reddit</a>';
+        html += '</div>';
+      });
+      
+      document.getElementById('posts').innerHTML = html || '<div class="loading">No hay posts</div>';
+    }
+    
+    function loadPosts() {
+      document.getElementById('posts').innerHTML = '<div class="loading"><div class="loading-spinner">⏳</div>Cargando...</div>';
+      
+      fetch(API + '/api/reddit/trending?limit=25')
+        .then(function(r) { return r.json(); })
+        .then(function(posts) {
+          allPosts = posts;
+          renderPosts();
+        })
+        .catch(function(err) {
+          document.getElementById('posts').innerHTML = '<div class="loading">Error: ' + err.message + '</div>';
+        });
+    }
+    
+    document.getElementById('search').addEventListener('keyup', renderPosts);
+    loadPosts();
+  </script>
+</body>
+</html>

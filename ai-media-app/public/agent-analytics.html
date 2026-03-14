@@ -193,6 +193,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <a href="/agent-kanban.html" class="back-btn">← Volver al Kanban</a>
   
   <h1>📊 <span>Agent Analytics</span></h1>
@@ -241,6 +242,7 @@
     <div class="activity-list" id="activityList"></div>
   </div>
 
+  <script src="/auth-check.js"></script>
   <script>
     const API = 'http://212.227.107.120:3001';
     
@@ -298,4 +300,5 @@
     setInterval(loadStats, 30000);
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

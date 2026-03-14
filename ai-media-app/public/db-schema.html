@@ -23,6 +23,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <h1>📊 Research Database - Esquema</h1>
   
   <h2>📋 RESEARCH (961 registros)</h2>
@@ -86,4 +87,5 @@
     <li>idx_fuente - Búsqueda por fuente</li>
   </ul>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

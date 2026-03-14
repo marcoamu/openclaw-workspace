@@ -3,186 +3,133 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎛️ Mission Control - AI Media System</title>
+  <title>AI Media - Mission Control</title>
+  <script src="/auth-check.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); color: #fff; min-height: 100vh; padding: 40px; }
-    h1 { text-align: center; font-size: 2.5rem; margin-bottom: 8px; background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .subtitle { text-align: center; color: #666; margin-bottom: 40px; font-size: 1rem; }
-    .stats-row { display: flex; justify-content: center; gap: 20px; margin-bottom: 50px; flex-wrap: wrap; }
-    .stat-box { background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 15px 25px; text-align: center; min-width: 120px; }
-    .stat-value { font-size: 1.8rem; font-weight: bold; color: #8b5cf6; }
-    .stat-label { font-size: 0.75rem; color: #666; margin-top: 4px; }
-    .section { margin-bottom: 40px; }
-    .section-title { font-size: 1.4rem; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #2a2a3a; display: flex; align-items: center; gap: 12px; }
-    .section-title .icon { font-size: 1.6rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-    .card { background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 20px; text-decoration: none; color: #fff; transition: all 0.2s; display: block; }
-    .card:hover { transform: translateY(-3px); border-color: #8b5cf6; box-shadow: 0 8px 30px rgba(139, 92, 246, 0.15); }
-    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-    .card-icon { font-size: 1.8rem; }
-    .card-title { font-size: 1.1rem; font-weight: 600; }
-    .card-desc { color: #888; font-size: 0.85rem; line-height: 1.5; }
-    .card-stats { margin-top: 12px; padding-top: 12px; border-top: 1px solid #2a2a3a; display: flex; gap: 15px; font-size: 0.75rem; color: #666; }
-    .creators-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    .creator-card { background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; transition: all 0.2s; }
-    .creator-card:hover { border-color: #ec4899; transform: translateY(-2px); }
-    .creator-card.youtube:hover { border-color: #ff0000; }
-    .creator-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #2a2a3a; }
-    .creator-info { flex: 1; min-width: 0; }
-    .creator-name { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .creator-stats { font-size: 0.7rem; color: #666; }
-    .creator-category { font-size: 0.65rem; margin-top: 2px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; margin-left: 8px; }
-    .badge-tiktok { background: #ff0050; }
-    .badge-youtube { background: #ff0000; }
-    .badge-new { background: #22c55e; }
-    .badge-tracking { background: #22c55e; }
-    .btn-add { display: inline-block; background: #8b5cf6; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 0.9rem; font-weight: 600; margin-bottom: 20px; }
-    .btn-add:hover { background: #7c3aed; }
-    .btn-add.youtube { background: #ff0000; }
-    .btn-add.youtube:hover { background: #cc0000; }
-    .footer { text-align: center; margin-top: 60px; padding-top: 20px; border-top: 1px solid #2a2a3a; color: #444; font-size: 0.8rem; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f0f23; color: #e2e8f0; min-height: 100vh; }
+    .container { max-width: 1300px; margin: 0 auto; padding: 40px 20px; }
+    h1 { color: #8b5cf6; font-size: 2.5rem; margin-bottom: 10px; }
+    .subtitle { color: #64748b; margin-bottom: 40px; }
+    .section { margin-bottom: 35px; }
+    .section-title { color: #64748b; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .card { background: #1e293b; border-radius: 10px; padding: 18px; text-decoration: none; color: inherit; transition: all 0.2s; border: 1px solid #334155; display: block; }
+    .card:hover { transform: translateY(-2px); border-color: #8b5cf6; background: #252542; }
+    .card-icon { font-size: 1.6rem; margin-bottom: 6px; }
+    .card-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 3px; color: #fff; }
+    .card-desc { color: #64748b; font-size: 0.7rem; }
+    .stats { display: flex; gap: 25px; margin-bottom: 40px; flex-wrap: wrap; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: #8b5cf6; }
+    .stat-label { color: #64748b; font-size: 0.8rem; }
+    .version { text-align: center; color: #334155; margin-top: 60px; font-size: 0.8rem; }
   </style>
-<script src="/i18n.js"></script>
 </head>
 <body>
-  <h1>🎛️ Mission Control</h1>
-  <p class="subtitle">AI Media Research & Content Management System</p>
-  
-  <div class="stats-row">
-    <div class="stat-box"><div class="stat-value" id="statInvestigaciones">-</div><div class="stat-label">Investigaciones</div></div>
-    <div class="stat-box"><div class="stat-value" id="statCreadoresTikTok">-</div><div class="stat-label">TikTok</div></div>
-    <div class="stat-box"><div class="stat-value" id="statCreadoresYouTube">-</div><div class="stat-label">YouTube</div></div>
-    <div class="stat-box"><div class="stat-value" id="statTareas">-</div><div class="stat-label">Tareas</div></div>
-  </div>
-
-  <!-- Content Tracking Section -->
-  <div class="section">
-    <h2 class="section-title"><span class="icon">📡</span> Content Tracking <span class="badge badge-tracking">NUEVO</span></h2>
-    <a href="/content-tracking.html" class="btn-add">⚙️ <span data-i18n="Content">Admin Tracking</span></a>
-    <a href="/system-stats.html" class="btn-add" style="background:#8b5cf6">📊 Recursos Sistema</a>
-    <div class="grid">
-      <a href="/content-viewer.html" class="card">
-        <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Ver Contenido</span></div>
-        <div class="card-desc">Ver, filtrar y transcribir el contenido extraído</div>
-        <div class="card-stats"><span>🎵 TikTok</span><span>📺 YouTube</span></div>
-      </a>
-      <a href="/content-viewer.html" class="card">
-        <div class="card-header"><span class="card-icon">📡</span><span class="card-title">Admin de Tracking</span></div>
-        <div class="card-desc">Seleccionar creadores y ejecutar extracción automática de contenido</div>
-        <div class="card-stats"><span>📺 YouTube</span><span>🎵 TikTok</span></div>
-      </a>
-    </div>
-  </div>
-
-  <!-- Creadores TikTok -->
-  <div class="section">
-    <div style="margin-bottom: 15px;"><span style="color:#ff0050;font-weight:600;">🎵 TikTok</span><span class="badge badge-tiktok">TikTok</span></div>
-    <a href="/creators.html" class="btn-add">➕ Gestionar</a>
-    <div class="creators-grid" id="tiktokGrid"><div style="color:#666;padding:20px;">Cargando...</div></div>
-  </div>
-
-  <div class="section">
-    <div style="margin-bottom: 15px;"><span style="color:#ff0000;font-weight:600;">📺 YouTube</span><span class="badge badge-youtube">YouTube</span></div>
-    <a href="/youtube-creators.html" class="btn-add youtube">➕ Gestionar</a>
-    <div class="creators-grid" id="youtubeGrid"><div style="color:#666;padding:20px;">Cargando...</div></div>
-  </div>
-
-  <!-- Research -->
-  <div class="section">
-    <h2 class="section-title"><span class="icon">🔬</span> Research & Knowledge Base</h2>
-    <div class="grid">
-      <a href="/content-viewer.html" class="card">
-        <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Ver Contenido</span></div>
-        <div class="card-desc">Ver, filtrar y transcribir el contenido extraído</div>
-        <div class="card-stats"><span>🎵 TikTok</span><span>📺 YouTube</span></div>
-      </a>
-      <a href="/research-viewer.html" class="card">
-        <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Research Viewer</span></div>
-        <div class="card-desc">Ver todas las investigaciones guardadas</div>
-      </a>
-      <a href="/instructions-editor.html" class="card">
-        <div class="card-header"><span class="card-icon">📝</span><span class="card-title">Editor de Instrucciones</span></div>
-        <div class="card-desc">Editar las instrucciones del agente investigador</div>
-      </a>
-    </div>
-  </div>
-
-  <!-- Kanban -->
-  <div class="section">
-    <h2 class="section-title"><span class="icon">📋</span> Task Management</h2>
-    <div class="grid">
-      <a href="/content-viewer.html" class="card">
-        <div class="card-header"><span class="card-icon">📊</span><span class="card-title">Ver Contenido</span></div>
-        <div class="card-desc">Ver, filtrar y transcribir el contenido extraído</div>
-        <div class="card-stats"><span>🎵 TikTok</span><span>📺 YouTube</span></div>
-      </a>
-      <a href="/agent-kanban.html" class="card">
-        <div class="card-header"><span class="card-icon">📌</span><span class="card-title">Kanban Board</span></div>
-        <div class="card-desc">Tablero de tareas con 5 columnas</div>
-      </a>
-      <a href="/agent-analytics.html" class="card">
-        <div class="card-header"><span class="card-icon">📈</span><span class="card-title">Analytics</span></div>
-        <div class="card-desc">Estadísticas de los agentes</div>
-      </a>
-    </div>
-  </div>
-
-  <div class="footer"><p>AI Media System • Powered by OpenClaw • 2026</p></div>
-
-  <script>
-    const API = window.location.protocol + '//' + window.location.hostname + ':3001';
+  <div class="container">
+    <h1>⚡ Mission Control</h1>
+    <p class="subtitle">Centro de mando</p>
     
-    async function loadStats() {
-      try {
-        const invRes = await fetch(API + '/api/investigaciones');
-        const investigaciones = await invRes.json();
-        document.getElementById('statInvestigaciones').textContent = investigaciones.length;
-        
-        const tRes = await fetch(API + '/api/creators');
-        const tiktok = await tRes.json();
-        document.getElementById('statCreadoresTikTok').textContent = tiktok.length;
-        renderCreators('tiktokGrid', tiktok, 'tiktok');
-        
-        const ytRes = await fetch(API + '/api/creators/youtube');
-        const youtube = await ytRes.json();
-        document.getElementById('statCreadoresYouTube').textContent = youtube.length;
-        renderCreators('youtubeGrid', youtube, 'youtube');
-        
-        const tasksRes = await fetch(API + '/api/tasks');
-        const tasks = await tasksRes.json();
-        document.getElementById('statTareas').textContent = tasks.length;
-      } catch(e) { console.error('Error:', e); }
-    }
+    <div class="stats">
+      <div class="stat"><div class="stat-value">27</div><div class="stat-label">Investigaciones</div></div>
+      <div class="stat"><div class="stat-value">19</div><div class="stat-label">TikTok</div></div>
+      <div class="stat"><div class="stat-value">33</div><div class="stat-label">YouTube</div></div>
+      <div class="stat"><div class="stat-value">427</div><div class="stat-label">Tareas</div></div>
+    </div>
     
-    function renderCreators(gridId, creators, type) {
-      const grid = document.getElementById(gridId);
-      const sorted = [...creators].sort((a, b) => (b.subscribers || b.followers || 0) - (a.subscribers || a.followers || 0));
-      const subs = type === 'youtube' ? 'subs' : 'followers';
-      const color = type === 'youtube' ? '#ff0000' : '#ff0050';
-      const href = type === 'youtube' ? '/youtube-creators.html' : '/creators.html';
-      
-      grid.innerHTML = sorted.slice(0, 6).map(c => {
-        const username = c.username;
-        const name = c.channel_name || c.display_name || c.username;
-        const followers = c.subscribers || c.followers || 0;
-        const displayFollowers = followers >= 1000000 ? (followers/1000000).toFixed(1) + 'M' : followers >= 1000 ? (followers/1000).toFixed(0) + 'K' : followers;
-        
-        return '<a href="' + href + '" class="creator-card ' + type + '">' +
-          '<img class="creator-avatar" style="border:2px solid ' + color + '" src="' + (c.foto_url || 'https://api.dicebear.com/7.x/initials/svg?seed=' + username + '&backgroundColor=' + color.replace('#','')) + '" alt="' + username + '">' +
-          '<div class="creator-info"><div class="creator-name">' + name + '</div><div class="creator-stats">' + displayFollowers + ' ' + subs + '</div><div class="creator-category" style="color:' + color + '">' + (c.categoria || 'General') + '</div></div></a>';
-      }).join('');
-    }
+    <div class="section">
+      <div class="section-title">💰 Finanzas</div>
+      <div class="grid">
+        <a href="/finanzas.html" class="card"><div class="card-icon">💰</div><div class="card-title">Dashboard</div><div class="card-desc">Resumen financiero</div></a>
+        <a href="/categorias.html" class="card"><div class="card-icon">🏷️</div><div class="card-title">Categorías</div><div class="card-desc">Gestión de categorías</div></a>
+        <a href="/import-csv.html" class="card"><div class="card-icon">📥</div><div class="card-title">Importar CSV</div><div class="card-desc">Importar transacciones</div></a>
+      </div>
+    </div>
     
-    loadStats();
-  </script>
-<script>
-  function toggleLang() {
-    const newLang = getLang() === "es" ? "en" : "es";
-    setLang(newLang);
-    document.getElementById("langBtn").textContent = newLang.toUpperCase();
-  }
-</script>
+    <div class="section">
+      <div class="section-title">🔬 Research & IA</div>
+      <div class="grid">
+        <a href="/research-links.html" class="card"><div class="card-icon">🔗</div><div class="card-title">Research Links</div><div class="card-desc">Enlaces con IA</div></a>
+        <a href="/research-viewer.html" class="card"><div class="card-icon">📖</div><div class="card-title">Investigaciones</div><div class="card-desc">Ver investigaciones</div></a>
+        <a href="/rag-search.html" class="card"><div class="card-icon">🔍</div><div class="card-title">RAG Search</div><div class="card-desc">Búsqueda semántica</div></a>
+        <a href="/chat-ollama.html" class="card"><div class="card-icon">💬</div><div class="card-title">Chat Ollama</div><div class="card-desc">Chat con IA local</div></a>
+        <a href="/text-to-speech.html" class="card"><div class="card-icon">🔊</div><div class="card-title">Text to Speech</div><div class="card-desc">Convertir texto a voz</div></a>
+        <a href="/predictions.html" class="card"><div class="card-icon">🔮</div><div class="card-title">Predicciones</div><div class="card-desc">Análisis predictivo</div></a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">📱 Content Tracking</div>
+      <div class="grid">
+        <a href="/content-viewer.html" class="card"><div class="card-icon">📺</div><div class="card-title">Ver Contenido</div><div class="card-desc">TikTok & YouTube</div></a>
+        <a href="/tiktok-creators.html" class="card"><div class="card-icon">👤</div><div class="card-title">Creadores TikTok</div><div class="card-desc">Administrar</div></a>
+        <a href="/extraction-monitor.html" class="card"><div class="card-icon">📡</div><div class="card-title">Monitor</div><div class="card-desc">Estado extracción</div></a>
+        <a href="/youtube-creators.html" class="card"><div class="card-icon">▶️</div><div class="card-title">YouTube</div><div class="card-desc">Creadores YouTube</div></a>
+        <a href="/youtube-summaries.html" class="card"><div class="card-icon">📝</div><div class="card-title">Summaries</div><div class="card-desc">Resúmenes YouTube</div></a>
+        <a href="/linkedin.html" class="card"><div class="card-icon">💼</div><div class="card-title">LinkedIn</div><div class="card-desc">Perfiles</div></a>
+        <a href="/trends.html" class="card"><div class="card-icon">📈</div><div class="card-title">Tendencias</div><div class="card-desc">Contenido en tendencia</div></a>
+        <a href="/add-creator.html" class="card"><div class="card-icon">➕</div><div class="card-title">Añadir Creador</div><div class="card-desc">Nuevo creador</div></a>
+        <a href="/transcription-manager.html" class="card"><div class="card-icon">🎬</div><div class="card-title">Transcripciones</div><div class="card-desc">Ver y transcribir</div></a>
+        <a href="/content-extractors.html" class="card"><div class="card-icon">📤</div><div class="card-title">Extractores</div><div class="card-desc">Extraer contenido</div></a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">📡 Integraciones</div>
+      <div class="grid">
+        <a href="/notion-sync.html" class="card"><div class="card-icon">📓</div><div class="card-title">Notion Sync</div><div class="card-desc">Sincronización</div></a>
+        <a href="/podcast.html" class="card"><div class="card-icon">🎙️</div><div class="card-title">Podcast</div><div class="card-desc">Generar audio</div></a>
+        <a href="/telegram-bot.html" class="card"><div class="card-icon">✈️</div><div class="card-title">Telegram Bot</div><div class="card-desc">Bot de Telegram</div></a>
+        <a href="/backup-drive.html" class="card"><div class="card-icon">💾</div><div class="card-title">Backup Drive</div><div class="card-desc">Google Drive</div></a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">📊 Analytics & Reports</div>
+      <div class="grid">
+        <a href="/analytics.html" class="card"><div class="card-icon">📊</div><div class="card-title">Analytics</div><div class="card-desc">Estadísticas</div></a>
+        <a href="/reports.html" class="card"><div class="card-icon">📋</div><div class="card-title">Reports</div><div class="card-desc">Informes</div></a>
+        <a href="/newsletter.html" class="card"><div class="card-icon">📰</div><div class="card-title">Newsletter</div><div class="card-desc">Boletín</div></a>
+        <a href="/sentiment.html" class="card"><div class="card-icon">❤️</div><div class="card-title">Sentiment</div><div class="card-desc">Análisis sentimiento</div></a>
+        <a href="/market-prognosis.html" class="card"><div class="card-icon">📉</div><div class="card-title">Markets</div><div class="card-desc">Bolsa</div></a>
+        <a href="/keywords.html" class="card"><div class="card-icon">🔑</div><div class="card-title">Keywords</div><div class="card-desc">Palabras clave</div></a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">🤖 Automations & Agents</div>
+      <div class="grid">
+        <a href="/agent-kanban.html" class="card"><div class="card-icon">📋</div><div class="card-title">Kanban</div><div class="card-desc">Tareas</div></a>
+        <a href="/cron-jobs.html" class="card"><div class="card-icon">⏰</div><div class="card-title">Cron Jobs</div><div class="card-desc">Tareas programadas</div></a>
+        <a href="/webhooks.html" class="card"><div class="card-icon">🔌</div><div class="card-title">Webhooks</div><div class="card-desc">Configuración</div></a>
+        <a href="/agent-analytics.html" class="card"><div class="card-icon">📈</div><div class="card-title">Agent Analytics</div><div class="card-desc">Estadísticas agentes</div></a>
+        <a href="/activity-timeline.html" class="card"><div class="card-icon">📅</div><div class="card-title">Timeline</div><div class="card-desc">Línea de tiempo</div></a>
+        <a href="/habits.html" class="card"><div class="card-icon">✅</div><div class="card-title">Hábitos</div><div class="card-desc">Seguimiento hábitos</div></a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">📚 Content & Media</div>
+      <div class="grid">
+        <a href="/books.html" class="card"><div class="card-icon">📚</div><div class="card-title">Libros</div><div class="card-desc">Biblioteca</div></a>
+        <a href="/comfyui-prompts.html" class="card"><div class="card-icon">🎨</div><div class="card-title">ComfyUI</div><div class="card-desc">Prompts</div></a>
+        <a href="/presentations.html" class="card"><div class="card-icon">📽️</div><div class="card-title">Presentaciones</div><div class="card-desc">Presentaciones</div></a>
+        <a href="/presentation-generator.html" class="card"><div class="card-icon">✨</div><div class="card-title">Generator</div><div class="card-desc">Generar presentaciones</div></a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">⚙️ System</div>
+      <div class="grid">
+        <a href="/health-status.html" class="card"><div class="card-icon">💚</div><div class="card-title">Health</div><div class="card-desc">Estado sistema</div></a>
+        <a href="/logs.html" class="card"><div class="card-icon">📜</div><div class="card-title">Logs</div><div class="card-desc">Registros</div></a>
+        <a href="/db-schema.html" class="card"><div class="card-icon">🗄️</div><div class="card-title">DB Schema</div><div class="card-desc">Esquema BD</div></a>
+        <a href="/er-diagram.html" class="card"><div class="card-icon">🔗</div><div class="card-title">ER Diagram</div><div class="card-desc">Diagrama entidades</div></a>
+      </div>
+    </div>
+    
+    <p class="version">AI Media v2026.3.12</p>
+  </div>
 </body>
 </html>

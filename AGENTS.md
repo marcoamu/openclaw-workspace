@@ -210,3 +210,31 @@ The goal: Be helpful without being annoying. Check in a few times a day, do usef
 ## Make It Yours
 
 This is a starting point. Add your own conventions, style, and rules as you figure out what works.
+
+## ⚡ Performance Optimization
+
+### Session Settings
+- Use thinking=high for complex tasks
+- Cache is automatic - reused context
+- Batch similar tasks together
+
+### Memory Strategy
+- MEMORY.md: Long-term (key info)
+- memory/YYYY-MM-DD.md: Daily logs
+- Clean old memory files (>30 days)
+
+### Tools
+- Check memory before answering personal questions
+- Use appropriate tools (exec, web_search, etc.)
+- Keep context lean - don't overload
+
+## 📚 Lessons Learned (2026-03-11)
+
+### Backend
+- PostgreSQL queries need parameters removed when filters are removed
+- LEFT JOIN with COALESCE for category filters to avoid null issues
+
+### Frontend
+- Clean up broken fetch/JSON.stringify fragments
+- Always test after code changes
+

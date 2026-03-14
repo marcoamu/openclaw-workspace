@@ -240,6 +240,14 @@
     "kokoro-tts": {
       "version": "0.1.0",
       "installedAt": 1772563904459
+    },
+    "self-improving-agent": {
+      "version": "3.0.1",
+      "installedAt": 1773259867345
+    },
+    "agentguard": {
+      "version": "1.0.0",
+      "installedAt": 1773259881548
     }
   }
 }

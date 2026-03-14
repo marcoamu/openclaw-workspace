@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>💭 Sentiment Analysis - OpenClaw</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: white; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%); padding: 30px 40px; border-bottom: 1px solid #2a2a3e; }
+    .header h1 { font-size: 2rem; background: linear-gradient(90deg, #ec4899, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .content { padding: 30px 40px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stat-card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; }
+    .stat-label { color: #64748b; font-size: 0.9rem; }
+    .stat-value { font-size: 2rem; font-weight: bold; margin: 10px 0; }
+    .stat-value.positive { color: #22c55e; }
+    .stat-value.negative { color: #ef4444; }
+    .stat-value.neutral { color: #94a3b8; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+    .chart-card { background: linear-gradient(135deg, #1a1a2e 0%, #12121a 100%); border-radius: 16px; padding: 25px; border: 1px solid #2a2a3e; }
+    .chart-title { color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px; text-transform: uppercase; }
+    .form-btn { background: #ec4899; color: white; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 1rem; margin-right: 10px; }
+    .form-btn:hover { background: #db2777; }
+    .status { padding: 15px; border-radius: 10px; margin-top: 15px; }
+    .status.ok { background: #22c55e20; color: #22c55e; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <h1>💭 Sentiment Analysis</h1>
+  </div>
+  <div class="content">
+    <a href="/" class="back-btn">🏠 Inicio</a>
+    
+    <div style="margin-bottom:30px">
+      <button class="form-btn" onclick="analyzeAll()">🔄 Analizar Todo el Contenido</button>
+      <div id="analyzeStatus"></div>
+    </div>
+    
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-label">TikTok Positivo</div>
+        <div class="stat-value positive" id="tiktokPositive">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">TikTok Negativo</div>
+        <div class="stat-value negative" id="tiktokNegative">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">YouTube Positivo</div>
+        <div class="stat-value positive" id="ytPositive">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">YouTube Negativo</div>
+        <div class="stat-value negative" id="ytNegative">0</div>
+      </div>
+    </div>
+    
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">TikTok - Distribución de Sentimiento</div>
+        <canvas id="tiktokChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">YouTube - Distribución de Sentimiento</div>
+        <canvas id="ytChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001/api';
+    let tiktokChart, ytChart;
+    
+    function loadStats() {
+      fetch(API + '/sentiment/stats')
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('tiktokPositive').innerText = data.tiktok?.positive || 0;
+          document.getElementById('tiktokNegative').innerText = data.tiktok?.negative || 0;
+          document.getElementById('ytPositive').innerText = data.youtube?.positive || 0;
+          document.getElementById('ytNegative').innerText = data.youtube?.negative || 0;
+          
+          updateCharts(data);
+        })
+        .catch(e => console.error(e));
+    }
+    
+    function updateCharts(data) {
+      const tiktokColors = ['#22c55e', '#ef4444', '#94a3b8'];
+      const ytColors = ['#22c55e', '#ef4444', '#94a3b8'];
+      
+      if (tiktokChart) tiktokChart.destroy();
+      tiktokChart = new Chart(document.getElementById('tiktokChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Positivo', 'Negativo', 'Neutral'],
+          datasets: [{
+            data: [
+              data.tiktok?.positive || 0,
+              data.tiktok?.negative || 0,
+              data.tiktok?.neutral || 0
+            ],
+            backgroundColor: tiktokColors
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } } }
+      });
+      
+      if (ytChart) ytChart.destroy();
+      ytChart = new Chart(document.getElementById('ytChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Positivo', 'Negativo', 'Neutral'],
+          datasets: [{
+            data: [
+              data.youtube?.positive || 0,
+              data.youtube?.negative || 0,
+              data.youtube?.neutral || 0
+            ],
+            backgroundColor: ytColors
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } } }
+      });
+    }
+    
+    function analyzeAll() {
+      document.getElementById('analyzeStatus').innerHTML = '<div class="status">⏳ Analizando...</div>';
+      
+      fetch(API + '/sentiment/analyze', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+          document.getElementById('analyzeStatus').innerHTML = '<div class="status ok">✅ Análisis completado! ' + data.analyzed + ' contenidos analizados</div>';
+          loadStats();
+        })
+        .catch(e => {
+          document.getElementById('analyzeStatus').innerHTML = '<div class="status">' + e.message + '</div>';
+        });
+    }
+    
+    loadStats();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

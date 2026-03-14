@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>𝕏 Twitter/X Trending</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #1da1f2; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .info { background: #1e293b; border-radius: 12px; padding: 30px; text-align: center; border: 2px solid #f59e0b; }
+    .info-icon { font-size: 3rem; margin-bottom: 15px; }
+    .info h2 { color: #f59e0b; margin-bottom: 15px; }
+    .info p { color: #94a3b8; line-height: 1.8; }
+    
+    .setup { background: #0f172a; border-radius: 8px; padding: 20px; margin-top: 20px; font-family: monospace; color: #22c55e; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>𝕏 Twitter/X Trending</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div class="info">
+      <div class="info-icon">🔐</div>
+      <h2>Twitter API Requiere Autenticación</h2>
+      <p>Twitter/X requiere credenciales de desarrollador para acceder a su API.</p>
+      <p>Para habilitar esta función:</p>
+      
+      <div class="setup">
+1. Ir a https://developer.twitter.com
+2. Crear cuenta de desarrollador
+3. Crear proyecto y app
+4. Obtener Bearer Token
+5. Configurar: export TWITTER_BEARER_TOKEN="tu_token"
+      </div>
+    </div>
+  </div>
+</body>
+</html>

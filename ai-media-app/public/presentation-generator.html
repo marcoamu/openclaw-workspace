@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🎬 Generador de Presentaciones</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #8b5cf6; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .form-section { background: #1e293b; border-radius: 16px; padding: 25px; margin-bottom: 20px; }
+    .form-section h2 { color: #8b5cf6; margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; color: #94a3b8; }
+    input, textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: white; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 1rem; }
+    textarea { min-height: 100px; }
+    input:focus, textarea:focus { outline: none; border-color: #8b5cf6; }
+    
+    .btn { background: #8b5cf6; color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+    .btn:hover { background: #7c3aed; }
+    .btn-secondary { background: #334155; }
+    
+    .section-item { background: #0f172a; padding: 20px; border-radius: 10px; margin-bottom: 15px; }
+    .section-item input { margin-bottom: 10px; }
+    .remove-btn { background: #ef4444; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+    
+    .preview { background: #0f172a; padding: 20px; border-radius: 10px; margin-top: 20px; }
+    .preview h3 { color: #22c55e; margin-bottom: 15px; }
+    
+    .result { background: #22c55e20; border: 2px solid #22c55e; padding: 20px; border-radius: 10px; margin-top: 20px; display: none; }
+    .result a { color: #22c55e; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎬 Generador de Presentaciones</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div class="form-section">
+      <h2>📝 Título</h2>
+      <label>Título de la presentación *</label>
+      <input type="text" id="title" placeholder="Ej: Investigación IA 2026">
+      
+      <label>Subtítulo (opcional)</label>
+      <input type="text" id="subtitle" placeholder="Ej: Tendencias y avances">
+    </div>
+    
+    <div class="form-section">
+      <h2>📑 Secciones</h2>
+      <div id="sections"></div>
+      <button class="btn btn-secondary" onclick="addSection()">➕ Añadir Sección</button>
+    </div>
+    
+    <button class="btn" onclick="generatePresentation()">🎬 Generar Presentación</button>
+    
+    <div class="result" id="result">
+      <h3>✅ Presentación creada!</h3>
+      <p>Tu presentación está lista:</p>
+      <br>
+      <a id="result-link" href="#" target="_blank">📊 Ver Presentación</a>
+    </div>
+  </div>
+
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    var sectionCount = 0;
+    
+    function addSection() {
+      sectionCount++;
+      var div = document.createElement('div');
+      div.className = 'section-item';
+      div.id = 'section-' + sectionCount;
+      div.innerHTML = `
+        <label>Sección ${sectionCount}</label>
+        <input type="text" class="section-title" placeholder="Título de la sección">
+        <textarea class="section-content" placeholder="Contenido (puedes usar HTML: <ul><li>...</li></ul>)"></textarea>
+        <button class="remove-btn" onclick="removeSection(${sectionCount})">❌ Eliminar</button>
+      `;
+      document.getElementById('sections').appendChild(div);
+    }
+    
+    function removeSection(id) {
+      document.getElementById('section-' + id).remove();
+    }
+    
+    function generatePresentation() {
+      var title = document.getElementById('title').value;
+      var subtitle = document.getElementById('subtitle').value;
+      
+      if (!title) {
+        alert('El título es requerido');
+        return;
+      }
+      
+      // Collect sections
+      var sections = [];
+      document.querySelectorAll('.section-item').forEach(function(div) {
+        var sectionTitle = div.querySelector('.section-title').value;
+        var sectionContent = div.querySelector('.section-content').value;
+        if (sectionTitle) {
+          sections.push({ title: sectionTitle, content: sectionContent || '<p>Contenido...</p>' });
+        }
+      });
+      
+      if (sections.length === 0) {
+        sections.push({ title: 'Contenido', content: '<p>Añade tu contenido aquí...</p>' });
+      }
+      
+      var data = {
+        title: title,
+        subtitle: subtitle,
+        sections: sections
+      };
+      
+      fetch(API + '/api/presentation/generate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) {
+          document.getElementById('result').style.display = 'block';
+          document.getElementById('result-link').href = d.url;
+          document.getElementById('result-link').innerText = '📊 ' + window.location.hostname + d.url;
+        } else {
+          alert('Error: ' + d.error);
+        }
+      })
+      .catch(e => alert('Error: ' + e.message));
+    }
+    
+    // Add one section by default
+    addSection();
+  </script>
+</body>
+</html>

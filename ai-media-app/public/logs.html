@@ -121,6 +121,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <div class="header">
     <h1>📋 System Logs</h1>
     <a href="/" class="back-btn">← Mission Control</a>
@@ -138,6 +139,7 @@
   
   <div class="log-container" id="logs"></div>
 
+  <script src="/auth-check.js"></script>
   <script>
     const API = 'http://212.227.107.120:3001';
     let allLogs = [];
@@ -197,4 +199,5 @@
     setInterval(loadLogs, 10000);
   </script>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

@@ -1,0 +1,4 @@
+#!/bin/bash
+# Full Stack Programmer Agent using Claude Code
+cd /root/.openclaw/workspace/ai-media-app
+claude -p --model sonnet "$*"

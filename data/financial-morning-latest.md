@@ -1,4 +1,4 @@
-📊 *RESUMEN FINANCIERO - sábado, 7 de marzo de 2026*
+📊 *RESUMEN FINANCIERO - domingo, 8 de marzo de 2026*
 
 📈 *Análisis de últimos 7 días*
 💾 Fuentes analizadas: 50

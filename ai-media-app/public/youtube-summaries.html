@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>📺 YouTube Summaries</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: white; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 20px; color: #ff0000; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .back-btn { background: #334155; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+    
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .video-card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+    .video-title { font-weight: 600; margin-bottom: 10px; }
+    .video-meta { font-size: 0.85rem; color: #64748b; margin-bottom: 15px; }
+    .summary { background: #0f172a; padding: 15px; border-radius: 8px; font-size: 0.9rem; line-height: 1.6; max-height: 200px; overflow-y: auto; }
+    .btn { background: #ff0000; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <div class="header">
+      <h1>📺 YouTube Summaries</h1>
+      <a href="/" class="back-btn">🏠 Inicio</a>
+    </div>
+    
+    <div id="videos" class="video-grid">
+      <p style="color:#64748b">Cargando...</p>
+    </div>
+  </div>
+
+  <script src="/auth-check.js"></script>
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    
+    function loadVideos() {
+      fetch(API + '/api/content-simple')
+        .then(r => r.json())
+        .then(data => {
+          var youtube = data.youtube || [];
+          
+          if (youtube.length === 0) {
+            document.getElementById('videos').innerHTML = '<p style="color:#64748b">No hay videos de YouTube</p>';
+            return;
+          }
+          
+          var html = '';
+          youtube.forEach(function(v) {
+            var summary = v.transcripcion ? v.transcripcion.substring(0, 300) + '...' : 'Sin transcripción';
+            
+            html += '<div class="video-card">';
+            html += '<div class="video-title">' + (v.titulo || 'Sin título') + '</div>';
+            html += '<div class="video-meta">@' + v.username + ' | ' + (v.views || 0).toLocaleString() + ' views</div>';
+            html += '<div class="summary">' + summary + '</div>';
+            html += '<button class="btn" onclick="alert(\'Función de resumen en desarrollo\')">📋 Resumir</button>';
+            html += '</div>';
+          });
+          
+          document.getElementById('videos').innerHTML = html;
+        });
+    }
+    
+    loadVideos();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>

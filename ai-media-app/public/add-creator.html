@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>➕ Añadir Creador</title>
+  <script src="/auth-check.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+    h1 { color: #8b5cf6; margin-bottom: 30px; text-align: center; }
+    
+    .card { background: #1e293b; border-radius: 12px; padding: 30px; margin-bottom: 20px; }
+    
+    .form-group { margin-bottom: 20px; }
+    label { display: block; color: #64748b; margin-bottom: 8px; }
+    input, select { width: 100%; padding: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 1rem; }
+    input:focus, select:focus { outline: none; border-color: #8b5cf6; }
+    
+    .platforms { display: flex; gap: 10px; margin-bottom: 20px; }
+    .platform-btn { flex: 1; padding: 15px; background: #334155; border: 2px solid transparent; border-radius: 10px; cursor: pointer; text-align: center; transition: all 0.2s; }
+    .platform-btn:hover { background: #475569; }
+    .platform-btn.active { border-color: #8b5cf6; background: #8b5cf620; }
+    .platform-btn.tiktok { color: #ff0050; }
+    .platform-btn.youtube { color: #ff0000; }
+    .platform-btn.linkedin { color: #0077b5; }
+    
+    .btn { padding: 14px 28px; background: #8b5cf6; color: white; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; width: 100%; }
+    .btn:hover { background: #7c3aed; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .preview { background: #0f172a; border-radius: 10px; padding: 20px; margin-top: 20px; display: none; }
+    .preview.show { display: block; }
+    .preview img { width: 60px; height: 60px; border-radius: 50%; margin-bottom: 15px; }
+    .preview h3 { color: #fff; margin-bottom: 10px; }
+    .preview .field { margin-bottom: 8px; color: #64748b; }
+    .preview .field span { color: #fff; }
+    
+    .loading { text-align: center; padding: 20px; color: #64748b; display: none; }
+    .loading.show { display: block; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="container">
+    <h1>➕ Añadir Creador</h1>
+    
+    <div class="card">
+      <label>Selecciona plataforma</label>
+      <div class="platforms">
+        <div class="platform-btn tiktok active" onclick="selectPlatform('tiktok')">🎵 TikTok</div>
+        <div class="platform-btn youtube" onclick="selectPlatform('youtube')">📺 YouTube</div>
+        <div class="platform-btn linkedin" onclick="selectPlatform('linkedin')">💼 LinkedIn</div>
+      </div>
+      
+      <div class="form-group">
+        <label>URL del creador</label>
+        <button onclick="extractCreator()" style="background:#8b5cf6;color:white;padding:14px;border:none;border-radius:8px;margin-right:10px">🔍 Extraer</button>
+      <input type="url" id="creatorUrl" placeholder="https://tiktok.com/@nombre" onchange="extractCreator()">
+      </div>
+      
+      <div class="loading" id="loading">🔄 Extrayendo información...</div>
+      
+      <div class="preview" id="preview">
+        <img id="preview-foto" src="" alt="Foto">
+        <h3 id="preview-name">Nombre</h3>
+        <div class="field">Seguidores: <span id="preview-seguidores">0</span></div>
+        <div class="field">Categoría: <span id="preview-categoria">-</span></div>
+        <div class="field">Descripción: <span id="preview-descripcion">-</span></div>
+      </div>
+      
+      <button class="btn" id="saveBtn" onclick="saveCreator()" disabled>💾 Guardar Creador</button>
+    </div>
+  </div>
+  
+  <script>
+    var API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    var selectedPlatform = 'tiktok';
+    var extractedData = {};
+    
+    function selectPlatform(platform) {
+      selectedPlatform = platform;
+      document.querySelectorAll('.platform-btn').forEach(function(btn) { btn.classList.remove('active'); });
+      document.querySelector('.platform-btn.' + platform).classList.add('active');
+      
+      var placeholder = platform === 'tiktok' ? 'https://tiktok.com/@nombre' : 
+                       platform === 'youtube' ? 'https://youtube.com/@canal' : 
+                       'https://linkedin.com/company/empresa';
+      document.getElementById('creatorUrl').placeholder = placeholder;
+    }
+    
+    function extractCreator() {
+      var url = document.getElementById('creatorUrl').value.trim();
+      if (!url) return;
+      
+      document.getElementById('loading').classList.add('show');
+      document.getElementById('preview').classList.remove('show');
+      document.getElementById('saveBtn').disabled = true;
+      
+      fetch(API + '/api/creators/extract', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: url, platform: selectedPlatform})
+      }).then(function(r) { return r.json(); })
+      .then(function(data) {
+        document.getElementById('loading').classList.remove('show');
+        
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+        
+        console.log('Extracted data:', data);
+        extractedData = data;
+        
+        document.getElementById('preview-foto').src = data.foto_url || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect fill="%23334155" width="60" height="60"/><text fill="%2364748b" font-size="30" x="50%" y="50%" text-anchor="middle" dy=".3em">?</text></svg>';
+        document.getElementById('preview-name').textContent = data.display_name || data.username || data.channel_name || 'Creador';
+        document.getElementById('preview-seguidores').textContent = (data.seguidores || data.subscribers || 0).toLocaleString();
+        document.getElementById('preview-categoria').textContent = data.categoria || 'Sin categoría';
+        document.getElementById('preview-descripcion').textContent = data.descripcion || 'Sin descripción';
+        
+        document.getElementById('preview').classList.add('show');
+        document.getElementById('saveBtn').disabled = false;
+      })
+      .catch(function(e) {
+        document.getElementById('loading').classList.remove('show');
+        alert('Error: ' + e.message);
+      });
+    }
+    
+    function saveCreator() {
+      if (!extractedData.username && !extractedData.channel_name && !extractedData.display_name) {
+        alert('Primero extrae un creador');
+        return;
+      }
+      
+      fetch(API + '/api/creators/add', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          platform: selectedPlatform,
+          username: extractedData.username || extractedData.channel_name,
+          display_name: extractedData.display_name,
+          foto_url: extractedData.foto_url,
+          seguidores: extractedData.seguidores || extractedData.subscribers || 0,
+          categoria: extractedData.categoria,
+          descripcion: extractedData.descripcion,
+          activo: true,
+          puntuacion: 0
+        })
+      }).then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.error) {
+          alert(data.error);
+        } else {
+          alert('Creador guardado!');
+          var redirect = selectedPlatform === 'tiktok' ? '/tiktok-creators.html' : 
+                       selectedPlatform === 'youtube' ? '/youtube-creators.html' : '/linkedin.html';
+          window.location.href = redirect;
+        }
+      })
+      .catch(function(e) {
+        alert('Error: ' + e.message);
+      });
+    }
+  </script>
+  <script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</body>
+</html>

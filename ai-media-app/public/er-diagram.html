@@ -99,6 +99,7 @@
   </style>
 </head>
 <body>
+  <div id="nav"></div>
   <div class="container">
     <h1>📊 Entity Relationship Diagram - Research Database</h1>
     
@@ -169,4 +170,5 @@
     </div>
   </div>
 </body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
 </html>

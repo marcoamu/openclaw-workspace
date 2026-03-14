@@ -1,0 +1,99 @@
+<nav class="main-nav">
+  <div class="nav-links">
+    <a href="/" class="active" class="home-logo">🏠</a>
+    <a href="/" class="active">💰 Finanzas</a>
+    <a href="/categorias.html">🏷️ Categorías</a>
+    <a href="/import-csv.html">📥 Importar</a>
+    <a href="/research-links.html">🔗 Research</a>
+    <a href="/notion-sync.html">📓 Notion</a>
+    <a href="/podcast.html">🎙️ Podcast</a>
+  </div>
+  <div class="nav-user">
+    <span id="userName"></span>
+    <a href="/login.html" onclick="logout()" class="logout-btn">Cerrar</a>
+  </div>
+</nav>
+<div class="breadcrumb">
+  <a href="/" class="active" style="color:#8b5cf6;text-decoration:none">🏠 Inicio</a> → <span id="currentPage"></span>
+</div>
+<style>
+.main-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1e293b;
+  padding: 12px 20px;
+  border-bottom: 1px solid #334155;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.nav-links {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.home-logo { font-size: 1.4rem; }
+.nav-links a {
+  color: #94a3b8;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.nav-links a:hover, .nav-links a.active {
+  background: #334155;
+  color: #fff;
+}
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+.logout-btn {
+  color: #ef4444;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #ef444420;
+}
+.logout-btn:hover {
+  background: #ef4444;
+  color: #fff;
+}
+.breadcrumb {
+  background: #0f0f23;
+  padding: 10px 20px;
+  color: #64748b;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #1e293b;
+}
+#currentPage {
+  color: #8b5cf6;
+  font-weight: 600;
+}
+</style>
+<script>
+function logout() {
+  localStorage.removeItem('auth');
+  localStorage.removeItem('user');
+  localStorage.removeItem('loginTime');
+  localStorage.removeItem('lastActivity');
+}
+if (localStorage.getItem('user')) {
+  document.getElementById('userName').textContent = localStorage.getItem('user');
+}
+// Set current page name
+var pageNames = {
+  'finanzas.html': 'Finanzas',
+  'categorias.html': 'Categorías',
+  'import-csv.html': 'Importar CSV',
+  'research-links.html': 'Research Links',
+  'notion-sync.html': 'Notion Sync',
+  'podcast.html': 'Generar Podcast'
+};
+var currentPage = window.location.pathname.split('/').pop() || 'finanzas.html';
+document.getElementById('currentPage').textContent = pageNames[currentPage] || currentPage;
+</script>

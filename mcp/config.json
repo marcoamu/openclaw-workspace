@@ -1,0 +1,50 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-filesystem", "/root/.openclaw/workspace"],
+      "description": "Access workspace files"
+    },
+    "github": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-github"],
+      "env": { "GITHUB_TOKEN": "",
+    "TWITTER_BEARER_TOKEN": "AAAAAAA Iia8AEAAAAAkilYOqu71Jw6dslSe0qgdAmM1OY=yemBgx7QWHvuNuDzGMctPMx9HmRzJ5culLrD0QY3KoJCP3rrc0" },
+      "description": "GitHub integration"
+    },
+    "brave-search": {
+      "command": "npx", 
+      "args": ["@modelcontextprotocol/server-brave-search"],
+      "env": { "BRAVE_API_KEY": "" },
+      "description": "Web search - enable llm-context mode"
+    },
+    "postgres": {
+      "command": "npx",
+      "args": ["@modelcontextprotocol/server-postgres", "postgresql://postgres:postgres@localhost:5432/knowledge_base"],
+      "description": "Knowledge base PostgreSQL"
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["@upstash/context7-mcp"],
+      "description": "Up-to-date documentation for LLMs"
+    },
+    "firecrawl": {
+      "command": "npx",
+      "args": ["@firecrawl/mcp-server"],
+      "env": { "FIRECRAWL_API_KEY": "" },
+      "description": "Web scraping"
+    },
+    "notion": {
+      "command": "npx",
+      "args": ["@notionhq/notion-mcp-server"],
+      "env": { "NOTION_API_KEY": "" },
+      "description": "Notion integration - export research to Notion"
+    },
+    "sentry": {
+      "command": "npx",
+      "args": ["@sentry/mcp-server"],
+      "env": { "SENTRY_AUTH_TOKEN": "" },
+      "description": "Error monitoring and tracking"
+    }
+  }
+}

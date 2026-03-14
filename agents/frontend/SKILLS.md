@@ -66,3 +66,7 @@ clawhub run deploy --target "vercel"
 - [ ] TypeScript
 - [ ] Tests E2E
 - [ ] Performance bundle
+
+## Context7 MCP
+- Documentación actualizada para librerías
+- Usa: 

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📱 TikTok Creators Manager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 20px 30px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+    .header h1 { font-size: 1.5rem; background: linear-gradient(90deg, #ec4899, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .header .stats { display: flex; gap: 20px; flex-wrap: wrap; }
+    .header .stat { text-align: center; }
+    .header .stat-value { font-size: 1.5rem; font-weight: bold; color: #38bdf8; }
+    .header .stat-label { font-size: 0.75rem; color: #64748b; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+    .filter { background: #1e293b; padding: 8px 16px; border-radius: 8px; border: 1px solid #334155; color: #94a3b8; cursor: pointer; transition: all 0.2s; }
+    .filter:hover, .filter.active { background: #334155; color: #38bdf8; border-color: #38bdf8; }
+    .search { flex: 1; min-width: 200px; }
+    .search input { width: 100%; background: #1e293b; border: 1px solid #334155; padding: 10px 16px; border-radius: 8px; color: #e2e8f0; font-size: 0.9rem; }
+    .search input:focus { outline: none; border-color: #38bdf8; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 16px; }
+    .card { background: #1e293b; border-radius: 12px; border: 2px solid #334155; overflow: hidden; transition: all 0.2s; }
+    .card:hover { transform: translateY(-2px); }
+    .card.active { border-color: #22c55e; }
+    .card.inactive { opacity: 0.6; border-color: #ef4444; }
+    .card-header { padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .card-header .info { display: flex; align-items: center; gap: 12px; flex: 1; }
+    .card-header .avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #334155; border: 2px solid #8b5cf6; }
+    .card-header .user-info { flex: 1; }
+    .card-header .username { font-size: 1.1rem; font-weight: 600; color: #f1f5f9; }
+    .card-header .name { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+    .toggle { position: relative; width: 50px; height: 26px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ef4444; border-radius: 26px; transition: 0.3s; }
+    .toggle .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+    .toggle input:checked + .slider { background: #22c55e; }
+    .toggle input:checked + .slider:before { transform: translateX(24px); }
+    .card-body { padding: 16px; }
+    .categoria { display: inline-block; background: #8b5cf6; color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-bottom: 12px; }
+    .evaluacion { float: right; color: #fbbf24; font-size: 0.85rem; }
+    .descripcion { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; line-height: 1.5; }
+    .stats-row { display: flex; gap: 15px; margin-bottom: 12px; }
+    .stat-item { text-align: center; flex: 1; }
+    .stat-item .value { font-size: 1.1rem; font-weight: 600; color: #38bdf8; }
+    .stat-item .label { font-size: 0.7rem; color: #64748b; }
+    .temas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tag { background: #334155; color: #94a3b8; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .card-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .btn { padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.85rem; text-align: center; transition: background 0.2s; flex: 1; }
+    .btn-view { background: #38bdf8; color: #0f172a; }
+    .btn-view:hover { background: #0ea5e9; }
+    .btn-edit { background: #f59e0b; color: #0f172a; }
+    .btn-update { background: #8b5cf6; color: white; }
+    .btn-edit:hover { background: #d97706; }
+    .btn-update { background: #8b5cf6; color: white; }
+    .btn-tiktok { background: #ff0050; color: white; text-decoration: none; display: inline-block; flex: 1; }
+    .btn-tiktok:hover { background: #e6004a; }
+    .loading { text-align: center; padding: 60px; color: #64748b; }
+    .empty { text-align: center; padding: 60px; color: #64748b; }
+    
+    /* Modal */
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; overflow-y: auto; }
+    .modal.active { display: block; }
+    .modal-content { background: #1e293b; max-width: 600px; margin: 40px auto; border-radius: 16px; border: 1px solid #334155; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 20px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { font-size: 1.3rem; color: #f1f5f9; display: flex; align-items: center; gap: 12px; }
+    .modal-header .avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #8b5cf6; }
+    .modal-close { background: none; border: none; color: #94a3b8; font-size: 1.5rem; cursor: pointer; }
+    .modal-body { padding: 20px; }
+    .modal-section { margin-bottom: 20px; }
+    .modal-section h4 { color: #38bdf8; margin-bottom: 10px; font-size: 0.9rem; text-transform: uppercase; }
+    .modal-stat { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; }
+    .modal-stat .label { color: #64748b; }
+    .modal-stat .value { color: #f1f5f9; font-weight: 600; }
+    
+    /* Edit form */
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; color: #94a3b8; margin-bottom: 6px; font-size: 0.85rem; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; background: #0f172a; border: 1px solid #334155; padding: 10px 14px; border-radius: 8px; color: #e2e8f0; font-size: 0.9rem; }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #38bdf8; }
+    .form-group textarea { min-height: 100px; resize: vertical; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-actions .btn { padding: 12px 20px; }
+    .btn-save { background: #22c55e; color: white; }
+    .btn-save:hover { background: #16a34a; }
+    .btn-cancel { background: #64748b; color: white; }
+    .btn-cancel:hover { background: #475569; }
+    
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #22c55e; color: white; padding: 15px 25px; border-radius: 8px; font-weight: 600; transform: translateY(100px); transition: transform 0.3s; z-index: 2000; }
+    .toast.show { transform: translateY(0); }
+    .toast.error { background: #ef4444; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="header">
+    <a href="/add-creator.html" style="background:#22c55e;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none">➕ Añadir Creador</a>
+    <h1>📱 TikTok Creators Manager</h1>
+    <div class="stats">
+      <div class="stat"><div class="stat-value" id="totalCreators">0</div><div class="stat-label">Total</div></div>
+      <div class="stat"><div class="stat-value" id="activeCreators" style="color:#22c55e">0</div><div class="stat-label">Activos</div></div>
+      <div class="stat"><div class="stat-value" id="totalFollowers">0</div><div class="stat-label">Seguidores</div></div>
+    </div>
+  </div>
+  
+  <div class="container">
+    <div class="filters">
+      <div class="search"><input type="text" id="search" placeholder="Buscar creadores..." oninput="filterCreators()"></div>
+      <button class="filter active" data-filter="all" onclick="setFilter('all')">Todos</button>
+      <button class="filter" data-filter="true" onclick="setFilter('true')">Activos</button>
+      <button class="filter" data-filter="false" onclick="setFilter('false')">Inactivos</button>
+    </div>
+    <div class="grid" id="grid"><div class="loading">Cargando creadores...</div></div>
+  </div>
+
+  <!-- View Modal -->
+  <div class="modal" id="viewModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="viewModalTitle"><img class="avatar" id="viewModalAvatar" src="">@creator</h2>
+        <button class="modal-close" onclick="closeViewModal()">×</button>
+      </div>
+      <div class="modal-body" id="viewModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>✏️ Editar Creador</h2>
+        <button class="modal-close" onclick="closeEditModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm">
+          <input type="hidden" id="editUsername">
+          
+          <div class="form-group">
+            <label>📷 URL de Foto</label>
+            <input type="text" id="editFotoUrl" placeholder="https://...">
+          </div>
+          
+          <div class="form-group">
+            <label>📝 Descripción</label>
+            <textarea id="editDescripcion" placeholder="Descripción del creador..."></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label>⭐ Evaluación</label>
+            <select id="editEvaluacion">
+              <option value="5-estrellas">⭐⭐⭐⭐⭐ Excelente</option>
+              <option value="4-estrellas">⭐⭐⭐⭐ Buena</option>
+              <option value="3-estrellas">⭐⭐⭐ Regular</option>
+              <option value="2-estrellas">⭐⭐ Baja</option>
+              <option value="1-estrella">⭐ Muy baja</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>🏷️ Categoría</label>
+            <input type="text" id="editCategoria" placeholder="AI Education, Coding, etc.">
+          </div>
+          
+          <div class="form-group">
+            <label>🏷️ Temas (separados por coma)</label>
+            <input type="text" id="editTemas" placeholder="AI, coding, tutoriales">
+          </div>
+          
+          <div class="modal-actions">
+            <button type="button" class="btn btn-cancel" onclick="closeEditModal()">Cancelar</button>
+            <button type="button" class="btn btn-save" onclick="saveCreator()">💾 Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">✅ Guardado</div>
+
+  <script src="/auth-check.js"></script>
+  <script>console.log('JS working');
+    const API = window.location.protocol + '//' + window.location.hostname + ':3001';
+    let creators = [];
+    let currentFilter = 'all';
+    let searchTerm = '';
+
+    function getAvatar(username, fotoUrl) {
+      if (fotoUrl) return fotoUrl;
+      return 'https://api.dicebear.com/7.x/initials/svg?seed=' + username + '&backgroundColor=8b5cf6,ec4899,3b82f6,22c55e,ef4444,f59e0b';
+    }
+
+    async function fetchCreators() {  
+      try {
+         const res = await fetch(API + '/api/creators'); 
+        creators = await res.json();
+        updateStats();
+        renderGrid();
+      } catch(e) { 
+        document.getElementById('grid').innerHTML = '<div class="empty">Error: ' + e.message + '</div>'; 
+      }
+    }
+
+    function updateStats() {
+      const active = creators.filter(c => c.activo).length;
+      const totalFollowers = creators.reduce((sum, c) => sum + (c.seguidores || c.followers || 0), 0);
+      document.getElementById('totalCreators').textContent = creators.length;
+      document.getElementById('activeCreators').textContent = active;
+      document.getElementById('totalFollowers').textContent = (totalFollowers / 1000000).toFixed(1) + 'M';
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter').forEach(f => f.classList.remove('active'));
+      document.querySelector('[data-filter="' + filter + '"]').classList.add('active');
+      renderGrid();
+    }
+
+    function filterCreators() {
+      searchTerm = document.getElementById('search').value.toLowerCase();
+      renderGrid();
+    }
+
+    function renderGrid() {
+      let filtered = creators;
+      if (currentFilter !== 'all') filtered = filtered.filter(c => String(c.activo) === currentFilter);
+      if (searchTerm) filtered = filtered.filter(c => c.username.toLowerCase().includes(searchTerm) || (c.display_name || '').toLowerCase().includes(searchTerm));
+      if (filtered.length === 0) { document.getElementById('grid').innerHTML = '<div class="empty">No hay creadores</div>'; return; }
+
+      document.getElementById('grid').innerHTML = filtered.map(c => {
+        const followers = c.followers || c.seguidores || 0;
+        const displayName = c.display_name || c.nombre || c.username;
+        const topics = c.temas || c.topics || [];
+        const username = c.username;
+        const desc = c.descripcion || 'Sin descripción';
+        
+        return '<div class="card ' + (c.activo ? 'active' : 'inactive') + '">' +
+          '<div class="card-header">' +
+            '<div class="info">' +
+              '<img class="avatar" src="' + getAvatar(username, c.foto_url) + '" alt="' + username + '">' +
+              '<div class="user-info"><div class="username">@' + username + '</div><div class="name">' + displayName + '</div></div>' +
+            '</div>' +
+            '<label class="toggle"><input type="checkbox" ' + (c.activo ? 'checked' : '') + ' onchange="toggleCreator(\'' + username + '\', this.checked)"><span class="slider"></span></label>' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<span class="categoria">' + (c.categoria || 'General') + '</span>' +
+            '<span class="evaluacion">' + getStars(c.evaluacion) + '</span>' +
+            '<div class="descripcion">' + desc.substring(0, 100) + (desc.length > 100 ? '...' : '') + '</div>' +
+            '<div class="stats-row">' +
+              '<div class="stat-item"><div class="value">' + formatNumber(followers) + '</div><div class="label">Seguidores</div></div>' +
+              '<div class="stat-item"><div class="value">' + topics.length + '</div><div class="label">Temas</div></div>' +
+            '</div>' +
+            '<div class="temas">' + topics.slice(0, 5).map(t => '<span class="tag">' + t + '</span>').join('') + '</div>' +
+            '<div class="card-actions">' +
+              '<button class="btn btn-view" onclick="showCreatorDetail(\'' + username + '\')">👁️ Ver</button>' +
+              '<button class="btn btn-edit" onclick="openEditModal(\'' + username + '\')">✏️ Editar</button>' +
+              '<button class="btn btn-update" onclick="updateCreator(\'' + username + '\')">🔄</button>' +
+              '<a href="https://www.tiktok.com/@' + username + '" target="_blank" class="btn btn-tiktok">🎵</a>' +
+            '</div>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function getStars(eval) { return !eval ? '⭐⭐⭐⭐⭐' : '⭐'.repeat(Math.min(5, parseInt(eval.replace(/[^\d]/g, '') || 5))); }
+    function formatNumber(num) { if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'; if (num >= 1000) return (num / 1000).toFixed(0) + 'K'; return num.toString(); }
+
+    async function updateCreator(username) {
+  const creator = creators.find(c => c.username === username);
+  if (!creator) return;
+  
+  if (!confirm("🔄 Actualizar información de @" + username + " desde TikTok?")) return;
+  
+  try {
+    showToast("⏳ Actualizando...");
+    
+    const res = await fetch(API + "/api/creators/tiktok/" + creator.id + "/update", { method: "POST" });
+    const data = await res.json();
+    
+    if (data.success) {
+      showToast("✅ Actualizado! Seguidores: " + formatNumber(data.followers));
+      await fetchCreators();
+    } else {
+      showToast("❌ " + data.error, true);
+    }
+  } catch(e) {
+    showToast("❌ Error: " + e.message, true);
+  }
+}
+
+    async function toggleCreator(username, activo) {
+      try {
+        await fetch(API + '/api/creators/' + username + '/toggle', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ activo }) });
+        const creator = creators.find(c => c.username === username);
+        if (creator) creator.activo = activo;
+        updateStats();
+        renderGrid();
+      } catch(e) { showToast('Error al actualizar', true); }
+    }
+
+    function showCreatorDetail(username) {
+      const creator = creators.find(c => c.username === username);
+      if (!creator) return;
+      
+      const topics = creator.temas || creator.topics || [];
+      const followers = creator.followers || creator.seguidores || 0;
+      
+      document.getElementById('viewModalTitle').innerHTML = '<img class="avatar" src="' + getAvatar(username, creator.foto_url) + '"> @' + username;
+      document.getElementById('viewModalBody').innerHTML = 
+        '<div class="modal-section"><h4>📊 Estadísticas</h4>' +
+        '<div class="modal-stat"><span class="label">Seguidores</span><span class="value">' + formatNumber(followers) + '</span></div>' +
+        '<div class="modal-stat"><span class="label">Categoría</span><span class="value">' + (creator.categoria || 'General') + '</span></div>' +
+        '<div class="modal-stat"><span class="label">Evaluación</span><span class="value">' + getStars(creator.evaluacion) + '</span></div>' +
+        '<div class="modal-stat"><span class="label">Estado</span><span class="value" style="color:' + (creator.activo ? '#22c55e' : '#ef4444') + '">' + (creator.activo ? 'Activo' : 'Inactivo') + '</span></div></div>' +
+        '<div class="modal-section"><h4>📝 Descripción</h4><p style="color:#94a3b8;line-height:1.6;">' + (creator.descripcion || 'Sin descripción') + '</p></div>' +
+        '<div class="modal-section"><h4>🏷️ Temas</h4><div class="temas">' + topics.map(t => '<span class="tag">' + t + '</span>').join('') + '</div></div>' +
+        '<div class="modal-section"><h4>🔗 Acciones</h4><div class="card-actions">' +
+        '<a href="https://www.tiktok.com/@' + username + '" target="_blank" class="btn btn-tiktok" style="flex:1;text-align:center;">🎵 Ver en TikTok</a>' +
+        '<button class="btn btn-edit" style="flex:1;" onclick="closeViewModal(); openEditModal(\'' + username + '\');">✏️ Editar</button></div></div>';
+      
+      document.getElementById('viewModal').classList.add('active');
+    }
+
+    function openEditModal(username) {
+      const creator = creators.find(c => c.username === username);
+      if (!creator) return;
+      
+      document.getElementById('editUsername').value = username;
+      document.getElementById('editFotoUrl').value = creator.foto_url || '';
+      document.getElementById('editDescripcion').value = creator.descripcion || '';
+      document.getElementById('editEvaluacion').value = creator.evaluacion || '4-estrellas';
+      document.getElementById('editCategoria').value = creator.categoria || '';
+      document.getElementById('editTemas').value = (creator.temas || creator.topics || []).join(', ');
+      
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    async function saveCreator() {
+      const username = document.getElementById('editUsername').value;
+      const foto_url = document.getElementById('editFotoUrl').value;
+      const descripcion = document.getElementById('editDescripcion').value;
+      const evaluacion = document.getElementById('editEvaluacion').value;
+      const categoria = document.getElementById('editCategoria').value;
+      const temas = document.getElementById('editTemas').value.split(',').map(t => t.trim()).filter(t => t);
+      
+      try {
+        await fetch(API + '/api/creators/' + username, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ foto_url, descripcion, evaluacion, categoria, temas })
+        });
+        
+        // Update local state
+        const creator = creators.find(c => c.username === username);
+        if (creator) {
+          creator.foto_url = foto_url;
+          creator.descripcion = descripcion;
+          creator.evaluacion = evaluacion;
+          creator.categoria = categoria;
+          creator.temas = temas;
+        }
+        
+        showToast('✅ Guardado correctamente');
+        closeEditModal();
+        renderGrid();
+      } catch(e) {
+        showToast('Error al guardar', true);
+      }
+    }
+
+    function closeViewModal() { document.getElementById('viewModal').classList.remove('active'); }
+    function closeEditModal() { document.getElementById('editModal').classList.remove('active'); }
+    
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast show' + (isError ? ' error' : '');
+      setTimeout(() => toast.className = 'toast', 3000);
+    }
+
+    document.getElementById('viewModal').addEventListener('click', e => { if (e.target.id === 'viewModal') closeViewModal(); });
+    document.getElementById('editModal').addEventListener('click', e => { if (e.target.id === 'editModal') closeEditModal(); });
+
+    fetchCreators();
+  </script>
+</body>
+<script>fetch("/nav.html").then(r=>r.text()).then(h=>document.getElementById("nav").innerHTML=h);</script>
+</html>
