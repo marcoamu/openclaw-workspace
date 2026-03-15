@@ -25,14 +25,23 @@ class Creator(BaseModel):
 def get_tiktok():
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("SELECT username, display_name, followers, puntuacion FROM tiktok_creators ORDER BY puntuacion DESC")
+    cur.execute("SELECT username, display_name, followers, puntuacion, url FROM tiktok_creators ORDER BY puntuacion DESC")
     rows = cur.fetchall()
     cur.close()
     conn.close()
-    return [{"name": r[0], "display": r[1], "followers": r[2], "score": r[3]} for r in rows]
+    return [{"name": r[0], "display": r[1], "followers": r[2], "score": r[3], "url": r[4]} for r in rows]
 
 @app.post("/api/creators/tiktok")
 def add_tiktok(c: Creator):
+    import requests, re
+    # Try to fetch info (may fail for TikTok due to blocking)
+    try:
+        r = requests.get(f"https://r.jina.ai/https://www.tiktok.com/@{c.username}", timeout=10)
+        if r.status_code == 200 and "blocked" not in r.text.lower():
+            text = r.text
+            follow = re.search(r'([\d,]+)\s*followers', text, re.I)
+            if follow: c.followers = int(follow.group(1).replace(',',''))
+    except: pass
     conn = get_db()
     cur = conn.cursor()
     cur.execute("SELECT username FROM tiktok_creators WHERE username = %s", (c.username,))
@@ -58,7 +67,7 @@ def delete_tiktok(u: str):
 def get_youtube():
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("SELECT channel_name, subscribers, puntuacion FROM youtube_creators ORDER BY puntuacion DESC")
+    cur.execute("SELECT channel_name, subscribers, puntuacion, url FROM youtube_creators ORDER BY puntuacion DESC")
     rows = cur.fetchall()
     cur.close()
     conn.close()
@@ -66,6 +75,14 @@ def get_youtube():
 
 @app.post("/api/creators/youtube")
 def add_youtube(c: Creator):
+    import requests, re
+    try:
+        r = requests.get(f"https://r.jina.ai/https://www.youtube.com/@{c.username}", timeout=15)
+        if r.status_code == 200:
+            text = r.text
+            follow = re.search(r'([\d,]+)\s*subscribers', text, re.I)
+            if follow: c.followers = int(follow.group(1).replace(',',''))
+    except: pass
     conn = get_db()
     cur = conn.cursor()
     cur.execute("SELECT channel_name FROM youtube_creators WHERE channel_name = %s", (c.username,))
@@ -91,14 +108,22 @@ def delete_youtube(u: str):
 def get_linkedin():
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("SELECT username, display_name, seguidores, puntuacion FROM linkedin_creators ORDER BY puntuacion DESC")
+    cur.execute("SELECT username, display_name, seguidores, puntuacion, url FROM linkedin_creators ORDER BY puntuacion DESC")
     rows = cur.fetchall()
     cur.close()
     conn.close()
-    return [{"name": r[0], "display": r[1], "followers": r[2], "score": r[3]} for r in rows]
+    return [{"name": r[0], "display": r[1], "followers": r[2], "score": r[3], "url": r[4]} for r in rows]
 
 @app.post("/api/creators/linkedin")
 def add_linkedin(c: Creator):
+    import requests, re
+    try:
+        r = requests.get(f"https://r.jina.ai/https://www.linkedin.com/in/{c.username}", timeout=15)
+        if r.status_code == 200:
+            text = r.text
+            follow = re.search(r'([\d,]+)\s*connections?', text, re.I)
+            if follow: c.followers = int(follow.group(1).replace(',',''))
+    except: pass
     conn = get_db()
     cur = conn.cursor()
     cur.execute("SELECT username FROM linkedin_creators WHERE username = %s", (c.username,))
@@ -279,6 +304,294 @@ def delete_regla(palabra: str):
     conn.close()
     return {"success": True}
 
+# CONTENT
+@app.get("/api/content")
+def get_content():
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, plataforma, titulo, creator_id, video_url, fecha_extraccion, views, likes, fecha_publicacion, calificacion, transcripcion FROM content_tracking ORDER BY fecha_extraccion DESC LIMIT 100")
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    return {
+        "tiktok": [{"id": r[0], "plataforma": r[1], "titulo": r[2], "creator_id": r[3], "video_url": r[4], "fecha_extraccion": str(r[5]), "views": r[6], "likes": r[7], "fecha_publicacion": str(r[8]) if r[8] else None, "calificacion": r[9], "transcripcion": r[10]} for r in rows if r[1] == 'tiktok'],
+        "youtube": [{"id": r[0], "plataforma": r[1], "titulo": r[2], "creator_id": r[3], "video_url": r[4], "fecha_extraccion": str(r[5]), "views": r[6], "likes": r[7], "fecha_publicacion": str(r[8]) if r[8] else None, "calificacion": r[9], "transcripcion": r[10]} for r in rows if r[1] == 'youtube'],
+        "linkedin": [{"id": r[0], "plataforma": r[1], "titulo": r[2], "creator_id": r[3], "video_url": r[4], "fecha_extraccion": str(r[5]), "views": r[6], "likes": r[7], "fecha_publicacion": str(r[8]) if r[8] else None, "calificacion": r[9], "transcripcion": r[10]} for r in rows if r[1] == 'linkedin']
+    }
+
+# Agent update endpoint
+@app.post("/api/creators/{platform}/actualizar")
+def actualizar_creador(platform: str, username: str):
+    import requests, re
+    try:
+        if platform == "tiktok": 
+            # TikTok blocked - try alternative
+            url = f"https://www.tiktok.com/@{username}"
+            r = requests.get(f"https://r.jina.ai/{url}", timeout=15)
+            if r.status_code == 200 and "blocked" not in r.text.lower():
+                text = r.text
+            else:
+                # Use TikTok API alternative
+                r = requests.get(f"https://api.tiktok.com/v1/user/{username}", timeout=10)
+                text = r.text if r.status_code == 200 else ""
+        elif platform == "youtube": 
+            url = f"https://www.youtube.com/@{username}"
+            r = requests.get(f"https://r.jina.ai/{url}", timeout=15)
+            text = r.text if r.status_code == 200 else ""
+        elif platform == "linkedin": 
+            url = f"https://www.linkedin.com/in/{username}"
+            r = requests.get(f"https://r.jina.ai/{url}", timeout=15)
+            text = r.text if r.status_code == 200 else ""
+        else: 
+            return {"error": "Plataforma no soportada"}
+        
+        if r.status_code == 200 and text:
+            text = r.text
+            follow = re.search(r'([\d,]+)\s*(followers|subs|seguidores)', text, re.I)
+            followers = int(follow.group(1).replace(',','')) if follow else 0
+            
+            conn = get_db()
+            cur = conn.cursor()
+            if platform == "tiktok":
+                cur.execute("UPDATE tiktok_creators SET followers = %s WHERE username = %s", (followers, username))
+            elif platform == "youtube":
+                cur.execute("UPDATE youtube_creators SET subscribers = %s WHERE channel_name = %s", (followers, username))
+            elif platform == "linkedin":
+                cur.execute("UPDATE linkedin_creators SET seguidores = %s WHERE username = %s", (followers, username))
+            conn.commit()
+            cur.close()
+            conn.close()
+            return {"success": True, "followers": followers, "platform": platform, "username": username}
+        return {"error": "No se pudo obtener info"}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+# Extract latest videos from a creator
+@app.post("/api/creators/{platform}/extraer-videos")
+def extraer_videos(platform: str, username: str):
+    """Extrae los últimos videos de un creador"""
+    import subprocess
+    import json
+    
+    result = {"success": False, "videos": [], "nuevos": 0, "duplicados": 0}
+    
+    try:
+        if platform not in ["tiktok", "youtube", "linkedin"]:
+            return {"error": "Solo TikTok y YouTube soportados"}
+        
+        # Get videos using yt-dlp
+        if platform == "tiktok":
+            url = f"https://www.tiktok.com/@{username}"
+        elif platform == "youtube":
+            url = f"https://www.youtube.com/@{username}"
+        else:
+            url = f"https://www.linkedin.com/in/{username}"
+        
+        cmd = f'yt-dlp "{url}" --dump-json --flat-playlist --max-downloads 5 2>/dev/null'
+        output = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60)
+        
+        videos = []
+        for line in output.stdout.split('\n'):
+            if line.strip():
+                try:
+                    v = json.loads(line)
+                    videos.append(v)
+                except: pass
+        
+        conn = get_db()
+        cur = conn.cursor()
+        
+        for v in videos:
+            video_id = v.get('id', '')
+            
+            # Check if already exists
+            cur.execute("SELECT id FROM content_tracking WHERE video_url LIKE %s", (f'%{video_id}%',))
+            if cur.fetchone():
+                result["duplicados"] += 1
+                continue
+            
+            # Insert new video
+            titulo = v.get('title', '')[:200]
+            video_url = v.get('url', '')
+            views = v.get('view_count', 0)
+            likes = v.get('like_count', 0)
+            
+            # Get creator UUID
+            cur.execute("SELECT id FROM tiktok_creators WHERE username = %s", (username,))
+            creator_row = cur.fetchone()
+            if not creator_row:
+                cur.execute("SELECT id FROM youtube_creators WHERE channel_name = %s", (username,))
+                creator_row = cur.fetchone()
+            creator_id = creator_row[0] if creator_row else None
+            
+            cur.execute("""
+                INSERT INTO content_tracking (plataforma, titulo, video_url, views, likes, fecha_extraccion, creator_id)
+                VALUES (%s, %s, %s, %s, %s, NOW(), %s)
+            """, (platform, titulo, video_url, views, likes, creator_id))
+            result["nuevos"] += 1
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        result["success"] = True
+        result["videos"] = result["nuevos"]
+        
+    except Exception as e:
+        result["error"] = str(e)
+    
+    return result
+
+
+
+# Delete content
+@app.delete("/api/content/{id}")
+def delete_content(id: str):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM content_tracking WHERE id = %s", (id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+# Transcribe content
+@app.post("/api/content/{id}/transcribe")
+def transcribe_content(id: str):
+    import subprocess
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT video_url, plataforma FROM content_tracking WHERE id = %s", (id,))
+    row = cur.fetchone()
+    if not row:
+        return {"error": "No encontrado"}
+    
+    video_url, plataforma = row[0], row[1]
+    cur.execute("UPDATE content_tracking SET transcripcion_status = 'processing' WHERE id = %s", (id,))
+    conn.commit()
+    
+    try:
+        # Use yt-dlp to get transcript
+        cmd = f'yt-dlp --write-subs --skip-download "{video_url}" -o /tmp/%(id)s 2>/dev/null'
+        subprocess.run(cmd, shell=True, timeout=60)
+        
+        cur.execute("UPDATE content_tracking SET transcripcion_status = 'completed' WHERE id = %s", (id,))
+        conn.commit()
+        result = {"success": True, "message": "Transcripción iniciada"}
+    except Exception as e:
+        cur.execute("UPDATE content_tracking SET transcripcion_status = 'failed' WHERE id = %s", (id,))
+        conn.commit()
+        result = {"error": str(e)}
+    
+    cur.close()
+    conn.close()
+    return result
+
+
+# Update content
+@app.put("/api/content/{id}")
+def update_content(id: str, data: dict):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE content_tracking 
+        SET titulo = %s, fecha_publicacion = %s, calificacion = %s, transcripcion = %s
+        WHERE id = %s
+    """, (data.get('titulo'), data.get('fecha_publicacion'), data.get('calificacion'), data.get('transcripcion'), id))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+
+# Extract content by rules
+@app.post("/api/creators/extraer-reglas")
+def extraer_por_reglas():
+    """Extrae contenido de todos los creadores basado en reglas"""
+    import subprocess
+    import json
+    
+    conn = get_db()
+    cur = conn.cursor()
+    
+    # Get all creators
+    cur.execute("SELECT username, 'tiktok' as platform FROM tiktok_creators WHERE activo = true")
+    tiktok = [{"username": r[0], "platform": r[1]} for r in cur.fetchall()]
+    
+    cur.execute("SELECT channel_name, 'youtube' as platform FROM youtube_creators WHERE activo = true")
+    youtube = [{"username": r[0], "platform": r[1]} for r in cur.fetchall()]
+    
+    cur.execute("SELECT username, 'linkedin' as platform FROM linkedin_creators WHERE activo = true")
+    linkedin = [{"username": r[0], "platform": r[1]} for r in cur.fetchall()]
+    
+    creators = tiktok + youtube + linkedin
+    
+    results = {"extraidos": 0, "duplicados": 0, "errores": 0, "detalles": []}
+    
+    for c in creators:
+        try:
+            platform = c["platform"]
+            username = c["username"]
+            
+            if platform == "tiktok":
+                url = f"https://www.tiktok.com/@{username}"
+            elif platform == "youtube":
+                url = f"https://www.youtube.com/@{username}"
+            else:
+                url = f"https://www.linkedin.com/in/{username}"
+            
+            cmd = f'yt-dlp "{url}" --dump-json --flat-playlist --max-downloads 5 2>/dev/null'
+            output = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60)
+            
+            videos = []
+            for line in output.stdout.split('\n'):
+                if line.strip():
+                    try:
+                        v = json.loads(line)
+                        videos.append(v)
+                    except: pass
+            
+            for v in videos:
+                video_id = v.get('id', '')
+                
+                cur.execute("SELECT id FROM content_tracking WHERE video_url LIKE %s", (f'%{video_id}%',))
+                if cur.fetchone():
+                    results["duplicados"] += 1
+                    continue
+                
+                titulo = v.get('title', '')[:200]
+                video_url = v.get('url', '')
+                views = v.get('view_count', 0)
+                likes = v.get('like_count', 0)
+                
+                # Get creator_id
+                if platform == "tiktok":
+                    cur.execute("SELECT id FROM tiktok_creators WHERE username = %s", (username,))
+                elif platform == "youtube":
+                    cur.execute("SELECT id FROM youtube_creators WHERE channel_name = %s", (username,))
+                else:
+                    cur.execute("SELECT id FROM linkedin_creators WHERE username = %s", (username,))
+                
+                creator_row = cur.fetchone()
+                creator_id = creator_row[0] if creator_row else None
+                
+                cur.execute("""
+                    INSERT INTO content_tracking (plataforma, titulo, video_url, views, likes, fecha_extraccion, creator_id)
+                    VALUES (%s, %s, %s, %s, %s, NOW(), %s)
+                """, (platform, titulo, video_url, views, likes, creator_id))
+                results["extraidos"] += 1
+            
+            conn.commit()
+            results["detalles"].append(f"{username}: {len(videos)} videos")
+            
+        except Exception as e:
+            results["errores"] += 1
+            results["detalles"].append(f"{c['username']}: Error - {str(e)[:50]}")
+    
+    cur.close()
+    conn.close()
+    return results
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -286,3 +599,72 @@ def health():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
+
+
+
+# Agent update endpoint for creators
+@app.post("/api/creators/{platform}/actualizar")
+def actualizar_creador(platform: str, username: str):
+    """Actualiza información del creador usando scraping/AI"""
+    import requests
+    import json
+    
+    result = {"success": False, "message": ""}
+    
+    try:
+        if platform == "tiktok":
+            url = f"https://www.tiktok.com/@{username}"
+        elif platform == "youtube":
+            url = f"https://www.youtube.com/@{username}"
+        elif platform == "linkedin":
+            url = f"https://www.linkedin.com/in/{username}"
+        else:
+            return {"error": "Plataforma no soportada"}
+        
+        # Use Jina AI to scrape
+        scraper_url = f"https://r.jina.ai/{url}"
+        response = requests.get(scraper_url, timeout=30)
+        
+        if response.status_code == 200:
+            text = response.text
+            
+            # Extract followers (simplified)
+            followers = 0
+            import re
+            follow_match = re.search(r'([\d,]+)\s*(followers|subscribers|seguidores)', text, re.IGNORECASE)
+            if follow_match:
+                followers = int(follow_match.group(1).replace(',', ''))
+            
+            # Use Ollama to analyze content type and generate description
+            try:
+                import subprocess
+                prompt = f"Analiza este perfil de {platform} y dime: 1) Tipo de contenido (ej: educación, entretenimiento, tecnología) 2) Una descripción breve del creador. Formato: TIPO: xxx | DESCRIPCION: xxx"
+                proc = subprocess.run(
+                    ["python3", "-c", f"import ollama; print(ollama.generate('llama3.2:1b', '{prompt}\\n\\n{text[:2000]}')['response'])"],
+                    capture_output=True, text=True, timeout=60
+                )
+                analysis = proc.stdout.strip() if proc.stdout else ""
+            except:
+                analysis = ""
+            
+            # Update database
+            conn = get_db()
+            cur = conn.cursor()
+            if platform == "tiktok":
+                cur.execute("UPDATE tiktok_creators SET display_name = %s, followers = %s WHERE username = %s", 
+                           (analysis[:100] if analysis else username, followers, username))
+            elif platform == "youtube":
+                cur.execute("UPDATE youtube_creators SET categoria = %s WHERE channel_name = %s", 
+                           (analysis.split('TIPO:')[1].split('|')[0].strip() if 'TIPO:' in analysis else 'General', username))
+            conn.commit()
+            cur.close()
+            conn.close()
+            
+            result = {"success": True, "message": f"Actualizado: {followers} followers", "analysis": analysis}
+        else:
+            result = {"message": "No se pudo obtener información"}
+    except Exception as e:
+        result = {"message": str(e)}
+    
+    return result
+
