@@ -1,220 +1,163 @@
 <template>
   <div class="home">
-    <div class="welcome">
-      <h1>👋 Bienvenido de nuevo</h1>
-      <p>Aquí está el resumen de tu actividad</p>
-    </div>
-
-    <!-- Quick Stats -->
-    <div class="stats-grid">
-      <div class="stat-card finanzas" @click="$router.push('/finanzas')">
-        <div class="stat-icon">💰</div>
-        <div class="stat-content">
-          <div class="stat-value">€{{ formatNumber(stats.balance) }}</div>
-          <div class="stat-label">Balance</div>
+    <h1>🏠 Mission Control</h1>
+    
+    <!-- System Status -->
+    <div class="system-stats">
+      <div class="stat-card">
+        <div class="stat-icon">🧠</div>
+        <div class="stat-info">
+          <span class="stat-label">Memoria</span>
+          <span class="stat-value">{{ system.memory }}%</span>
         </div>
-        <div class="stat-trend" :class="stats.balance >= 0 ? 'up' : 'down'">
-          {{ stats.balance >= 0 ? '↑' : '↓' }}
-        </div>
+        <div class="stat-bar"><div class="stat-fill" :style="{width: system.memory + '%', background: getColor(system.memory)}"></div></div>
       </div>
-
-      <div class="stat-card content" @click="$router.push('/content')">
-        <div class="stat-icon">📺</div>
-        <div class="stat-content">
-          <div class="stat-value">{{ stats.contentCount }}</div>
-          <div class="stat-label">Contenido</div>
+      
+      <div class="stat-card">
+        <div class="stat-icon">💾</div>
+        <div class="stat-info">
+          <span class="stat-label">Disco</span>
+          <span class="stat-value">{{ system.disk }}%</span>
         </div>
+        <div class="stat-bar"><div class="stat-fill" :style="{width: system.disk + '%', background: getColor(system.disk)}"></div></div>
       </div>
-
-      <div class="stat-card creators" @click="$router.push('/creators')">
-        <div class="stat-icon">👥</div>
-        <div class="stat-content">
-          <div class="stat-value">{{ stats.creatorsCount }}</div>
-          <div class="stat-label">Creadores</div>
+      
+      <div class="stat-card">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-info">
+          <span class="stat-label">CPU</span>
+          <span class="stat-value">{{ system.cpu }}%</span>
         </div>
+        <div class="stat-bar"><div class="stat-fill" :style="{width: system.cpu + '%', background: getColor(system.cpu)}"></div></div>
       </div>
-
-      <div class="stat-card research" @click="$router.push('/research')">
-        <div class="stat-icon">🔍</div>
-        <div class="stat-content">
-          <div class="stat-value">{{ stats.researchCount }}</div>
-          <div class="stat-label">Research</div>
+      
+      <div class="stat-card">
+        <div class="stat-icon">🌡️</div>
+        <div class="stat-info">
+          <span class="stat-label">Temperatura</span>
+          <span class="stat-value">{{ system.temp }}°C</span>
         </div>
       </div>
     </div>
 
-    <!-- Quick Actions -->
-    <div class="section">
-      <h2>⚡ Acciones Rápidas</h2>
-      <div class="actions-grid">
-        <button class="action-btn" @click="$router.push('/agents')">
-          <span class="action-icon">🤖</span>
-          <span class="action-text">Nueva Tarea IA</span>
-        </button>
-        <button class="action-btn" @click="$router.push('/finanzas')">
-          <span class="action-icon">📊</span>
-          <span class="action-text">Ver Finanzas</span>
-        </button>
-        <button class="action-btn" @click="$router.push('/podcast')">
-          <span class="action-icon">🎙️</span>
-          <span class="action-text">Generar Podcast</span>
-        </button>
-        <button class="action-btn" @click="$router.push('/research-links')">
-          <span class="action-icon">🔗</span>
-          <span class="action-text">Añadir Link</span>
-        </button>
-      </div>
+    <!-- Quick Links -->
+    <h2>📌 Acceso Rápido</h2>
+    <div class="quick-links">
+      <router-link to="/finanzas" class="link-card">
+        <span class="link-icon">💰</span>
+        <span class="link-label">Finanzas</span>
+      </router-link>
+      <router-link to="/creators" class="link-card">
+        <span class="link-icon">👥</span>
+        <span class="link-label">Creadores</span>
+      </router-link>
+      <router-link to="/content" class="link-card">
+        <span class="link-icon">📺</span>
+        <span class="link-label">Contenido</span>
+      </router-link>
+      <router-link to="/kanban" class="link-card">
+        <span class="link-icon">📋</span>
+        <span class="link-label">Kanban</span>
+      </router-link>
+      <router-link to="/agent-dojo" class="link-card">
+        <span class="link-icon">🎮</span>
+        <span class="link-label">Agentes</span>
+      </router-link>
+      <router-link to="/news" class="link-card">
+        <span class="link-icon">📰</span>
+        <span class="link-label">Noticias</span>
+      </router-link>
     </div>
-
-    <!-- Recent Activity -->
-    <div class="section">
-      <h2>📝 Actividad Reciente</h2>
-      <div class="activity-list">
-        <div v-for="item in recentActivity" :key="item.id" class="activity-item">
-          <div class="activity-icon">{{ item.icon }}</div>
-          <div class="activity-content">
-            <div class="activity-title">{{ item.title }}</div>
-            <div class="activity-time">{{ item.time }}</div>
-          </div>
-        </div>
-      </div>
+    
+    <h2>🔧 Herramientas</h2>
+    <div class="quick-links">
+      <router-link to="/research" class="link-card">
+        <span class="link-icon">🔍</span>
+        <span class="link-label">Research</span>
+      </router-link>
+      <router-link to="/research-links" class="link-card">
+        <span class="link-icon">🔗</span>
+        <span class="link-label">Links</span>
+      </router-link>
+      <router-link to="/analytics" class="link-card">
+        <span class="link-icon">📊</span>
+        <span class="link-label">Analytics</span>
+      </router-link>
+      <router-link to="/calendar" class="link-card">
+        <span class="link-icon">📅</span>
+        <span class="link-label">Calendario</span>
+      </router-link>
+      <router-link to="/ideas" class="link-card">
+        <span class="link-icon">💡</span>
+        <span class="link-label">Ideas</span>
+      </router-link>
+      <router-link to="/prompts" class="link-card">
+        <span class="link-icon">🎨</span>
+        <span class="link-label">Prompts</span>
+      </router-link>
+      <router-link to="/podcast" class="link-card">
+        <span class="link-icon">🎬</span>
+        <span class="link-label">Videos</span>
+      </router-link>
+      <router-link to="/news" class="link-card">
+        <span class="link-icon">📰</span>
+        <span class="link-label">Noticias</span>
+      </router-link>
+      <router-link to="/settings" class="link-card">
+        <span class="link-icon">⚙️</span>
+        <span class="link-label">Ajustes</span>
+      </router-link>
+      <router-link to="/videos" class="link-card">
+        <span class="link-icon">🎙️</span>
+        <span class="link-label">Podcast</span>
+      </router-link>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import { ref, onMounted, onUnmounted } from 'vue'
 
-const API = ''
+const system = ref({ memory: 45, disk: 70, cpu: 15, temp: 48 })
 
-const stats = ref({
-  balance: 0,
-  contentCount: 0,
-  creatorsCount: 0,
-  researchCount: 0
-})
-
-const recentActivity = ref([
-  { id: 1, icon: '💰', title: 'Nueva transacción registrada', time: 'Hace 2 horas' },
-  { id: 2, icon: '📺', title: 'Contenido extraído de TikTok', time: 'Hace 5 horas' },
-  { id: 3, icon: '🤖', title: 'Tarea de investigación completada', time: 'Ayer' },
-  { id: 4, icon: '🔍', title: 'Nuevo link añadido a research', time: 'Ayer' }
-])
-
-const formatNumber = (num) => {
-  return new Intl.NumberFormat('es-ES').format(num || 0)
+const getColor = (val) => {
+  if (val < 50) return '#4ecdc4'
+  if (val < 80) return '#f39c12'
+  return '#e74c3c'
 }
 
-onMounted(async () => {
-  try {
-    const [finance, content, analytics] = await Promise.all([
-      axios.get(`${API}/api/finanzas/summary`),
-      axios.get(`${API}/api/content`),
-      axios.get(`${API}/api/analytics`)
-    ])
-    
-    stats.value.balance = finance.data.balance || 0
-    const c = content.data
-    stats.value.contentCount = (c.tiktok?.length || 0) + (c.youtube?.length || 0)
-    stats.value.creatorsCount = (analytics.data.tiktok_creators || 0) + (analytics.data.youtube_creators || 0)
-    stats.value.researchCount = analytics.data.transacciones || 0
-  } catch (e) {
-    console.error('Error loading stats:', e)
-  }
+let interval
+onMounted(() => {
+  // Mock data - in production would call API
+  interval = setInterval(() => {
+    system.value = {
+      memory: 40 + Math.random() * 30,
+      disk: 70,
+      cpu: 5 + Math.random() * 25,
+      temp: 45 + Math.random() * 15
+    }
+  }, 5000)
 })
+onUnmounted(() => clearInterval(interval))
 </script>
 
 <style scoped>
-.home { padding: 0; }
+.home { padding: 20px; }
+.home h1 { font-size: 28px; margin-bottom: 20px; background: linear-gradient(90deg, #ff6b6b, #4ecdc4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.home h2 { font-size: 18px; color: #888; margin: 25px 0 15px; }
 
-.welcome { margin-bottom: 32px; }
-.welcome h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
-.welcome p { color: var(--text-secondary); }
+.system-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+.stat-card { background: #1a1a2e; padding: 15px; border-radius: 12px; }
+.stat-icon { font-size: 24px; margin-bottom: 8px; }
+.stat-info { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.stat-label { color: #888; font-size: 12px; }
+.stat-value { color: #fff; font-weight: bold; font-size: 18px; }
+.stat-bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
+.stat-fill { height: 100%; transition: width 0.5s; }
 
-/* Stats Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 20px;
-  margin-bottom: 40px;
-}
-
-.stat-card {
-  background: var(--bg-secondary);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border: 1px solid transparent;
-}
-
-.stat-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--accent);
-  box-shadow: 0 8px 32px rgba(139, 92, 246, 0.15);
-}
-
-.stat-card.finanzas { border-left: 4px solid #10b981; }
-.stat-card.content { border-left: 4px solid #f00; }
-.stat-card.creators { border-left: 4px solid #8b5cf6; }
-.stat-card.research { border-left: 4px solid #3b82f6; }
-
-.stat-icon { font-size: 32px; }
-.stat-content { flex: 1; }
-.stat-value { font-size: 28px; font-weight: 700; }
-.stat-label { color: var(--text-secondary); font-size: 14px; }
-.stat-trend { font-size: 24px; }
-.stat-trend.up { color: var(--success); }
-.stat-trend.down { color: var(--danger); }
-
-/* Section */
-.section { margin-bottom: 40px; }
-.section h2 { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text-secondary); }
-
-/* Actions Grid */
-.actions-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-}
-
-.action-btn {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.action-btn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.action-icon { font-size: 28px; }
-.action-text { color: var(--text-secondary); font-size: 14px; }
-.action-btn:hover .action-text { color: white; }
-
-/* Activity List */
-.activity-list { display: flex; flex-direction: column; gap: 12px; }
-.activity-item {
-  background: var(--bg-secondary);
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.activity-icon { font-size: 24px; }
-.activity-title { font-weight: 500; }
-.activity-time { color: var(--text-muted); font-size: 12px; }
+.quick-links { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.link-card { background: #1a1a2e; padding: 20px; border-radius: 12px; text-align: center; text-decoration: none; transition: all 0.3s; }
+.link-card:hover { transform: translateY(-3px); background: #2d2d44; }
+.link-icon { display: block; font-size: 28px; margin-bottom: 8px; }
+.link-label { color: #aaa; font-size: 12px; }
 </style>

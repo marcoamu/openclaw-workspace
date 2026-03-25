@@ -1,13 +1,31 @@
 <template>
-  <div class="view">
-    <h1>🔍 Research</h1>
-    <div class="task-section">
-      <textarea v-model="query" placeholder="¿Qué quieres investigar?" class="task-input"></textarea>
-      <button @click="search" class="btn">🔍 Investigar</button>
+  <div class="research">
+    <div class="header">
+      <h1>🔍 Research AI</h1>
     </div>
-    <div v-if="results" class="results">
-      <h2>Resultados:</h2>
-      <pre>{{ results }}</pre>
+
+    <!-- Search -->
+    <div class="search-box">
+      <input v-model="query" placeholder="¿Qué quieres investigar?" @keyup.enter="search" />
+      <button @click="search" :disabled="loading">
+        {{ loading ? '⏳' : '🔍' }}
+      </button>
+    </div>
+
+    <!-- Results -->
+    <div v-if="results.length" class="results">
+      <div v-for="r in results" :key="r.url" class="result-card">
+        <a :href="r.url" target="_blank" class="title">{{ r.title }}</a>
+        <p class="content">{{ r.content }}</p>
+        <div class="meta">
+          <span class="score">📊 {{ Math.round(r.score * 100) }}%</span>
+          <span class="url">{{ r.url }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="searched" class="empty">
+      No se encontraron resultados
     </div>
   </div>
 </template>
@@ -18,19 +36,41 @@ import axios from 'axios'
 
 const API = ''
 const query = ref('')
-const results = ref('')
+const results = ref([])
+const loading = ref(false)
+const searched = ref(false)
 
 const search = async () => {
-  if (!query.value) return
-  const res = await axios.post(`${API}/api/agents/run`, { task: `Investiga sobre: ${query.value}` })
-  results.value = JSON.stringify(res.data, null, 2)
+  if (!query.value.trim()) return
+  
+  loading.value = true
+  searched.value = true
+  
+  try {
+    const res = await axios.post(API + '/api/research/search?query=' + encodeURIComponent(query.value))
+    results.value = res.data.results || []
+  } catch (e) {
+    console.error(e)
+  }
+  
+  loading.value = false
 }
 </script>
 
 <style scoped>
-.view { padding: 20px; }
-.task-input { width: 100%; height: 80px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; color: white; margin: 16px 0; }
-.btn { background: #8b5cf6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; }
-.results { margin-top: 24px; }
-.results pre { background: #1e293b; padding: 16px; border-radius: 8px; font-size: 12px; overflow-x: auto; }
+.research { padding: 20px; }
+.header h1 { font-size: 24px; margin-bottom: 20px; background: linear-gradient(90deg, #9b59b6, #3498db); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+.search-box input { flex: 1; padding: 12px 20px; background: #1a1a2e; border: 2px solid #333; border-radius: 10px; color: #fff; font-size: 16px; }
+.search-box button { padding: 12px 24px; background: #9b59b6; border: none; border-radius: 10px; font-size: 18px; cursor: pointer; }
+
+.results { display: flex; flex-direction: column; gap: 15px; }
+.result-card { background: #1a1a2e; padding: 15px; border-radius: 12px; border-left: 3px solid #9b59b6; }
+.result-card .title { font-size: 16px; color: #3498db; text-decoration: none; font-weight: bold; }
+.result-card .content { font-size: 13px; color: #aaa; margin: 10px 0; }
+.result-card .meta { display: flex; gap: 15px; font-size: 11px; }
+.score { color: #27ae60; }
+.url { color: #666; overflow: hidden; text-overflow: ellipsis; }
+.empty { text-align: center; color: #666; padding: 40px; }
 </style>

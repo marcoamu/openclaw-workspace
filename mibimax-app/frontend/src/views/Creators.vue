@@ -43,13 +43,19 @@
           <option value="youtube">YouTube</option>
           <option value="linkedin">LinkedIn</option>
         </select>
+        <input v-model="form.url" @input="extractFromUrl" placeholder="O URL del perfil" class="input">
         <input v-model="form.username" placeholder="Usuario *" class="input">
         <input v-model="form.display" placeholder="Nombre" class="input">
         <input v-model="form.categoria" placeholder="Categoría" class="input">
         <input v-model.number="form.puntuacion" type="number" min="0" max="10" placeholder="Puntuación" class="input">
         <div class="actions">
           <button @click="showModal = false" class="btn-sec">Cancelar</button>
-          <button @click="saveCreator" class="btn-primary">Guardar</button>
+          <button @click="extractProfileInfo" :disabled="extractingNew" class="btn-sec">
+            {{ extractingNew ? '⏳' : '🔍' }} Info
+          </button>
+          <button @click="saveCreator" :disabled="extractingNew" class="btn-primary">
+            {{ extractingNew ? '⏳' : '💾' }} Guardar
+          </button>
         </div>
       </div>
     </div>
@@ -63,6 +69,11 @@
             <h2>{{ editCreator.display || editCreator.name }}</h2>
             <span class="edit-handle">@{{ editCreator.name }}</span>
           </div>
+        </div>
+        
+        <div class="field">
+          <label>🔗 URL del perfil</label>
+          <input v-model="editCreator.url" class="input" placeholder="https://...">
         </div>
         
         <div class="edit-section">
@@ -109,6 +120,9 @@
         </div>
         
         <div class="modal-actions">
+          <button @click="scrapeAndUpdate" :disabled="scrapeLoading" class="btn-scrape">
+            {{ scrapeLoading ? '⏳' : '🕷️' }} Scrapear
+          </button>
           <button @click="isEditing = false" class="btn-sec">Cancelar</button>
           <button @click="updateCreator" class="btn-primary">💾 Guardar</button>
         </div>
@@ -121,7 +135,7 @@
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 
-const API = ''
+const API = '' // Uses vite proxy to localhost:8000
 const tab = ref('tiktok')
 const showModal = ref(false)
 const creators = ref({ tiktok: [], youtube: [], linkedin: [] })
@@ -172,6 +186,8 @@ const isEditing = ref(false)
 
 const updating = ref(null)
 const extracting = ref(null)
+const extractingNew = ref(false)
+const scrapeLoading = ref(false)
 const extrayendo = ref(false)
 
 const extraerTodos = async () => {
@@ -245,12 +261,15 @@ const updateCreator = async () => {
 }
 
 const delCreator = async (c) => {
-  if (!confirm('¿Eliminar?')) return
+  if (!confirm('¿Eliminar ' + (c.display || c.name) + '?')) return
   try {
-    await axios.delete(`${API}/api/creators/${tab.value}/${c.name}`)
+    const platform = tab.value
+    const name = c.name
+    await axios.delete(`${API}/api/creators/${platform}/${name}`, { maxRedirects: 0 })
     load()
   } catch (e) {
-    alert('Error: ' + e.message)
+    console.error('Delete error:', e)
+    alert('Error al eliminar: ' + (e.response?.data?.error || e.message))
   }
 }
 
@@ -279,6 +298,7 @@ onMounted(load)
 .score.low { background: rgba(239,68,68,0.2); color: #ef4444; }
 .btn-update { background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; margin-right: 4px; }
 .btn-update:disabled { opacity: 0.7; cursor: wait; }
+.btn-scrape { background: #10b981; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; margin-right: 8px; }
 .btn-extract { background: #8b5cf6; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; margin-right: 4px; }
 .btn-extract:disabled { opacity: 0.7; cursor: wait; }
 .btn-edit { background: #3b82f6; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; margin-right: 4px; }
