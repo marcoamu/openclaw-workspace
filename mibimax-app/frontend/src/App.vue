@@ -50,7 +50,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 
-const API = 'http://localhost:8000'
+const API = ''
 
 const menuItems = [
   { path: '/', icon: '🏠', label: 'Home' },

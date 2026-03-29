@@ -9,7 +9,7 @@
         
         <label>Modelo</label>
         <select v-model="modelo">
-          <option v-for="m in modelos" :key="m.modelo" :value="m.modelo">{{ m.nombre }}</option>
+          <option v-for="m in modelos" :key="m.id" :value="m.id">{{ m.nombre }}</option>
         </select>
         
         <label>🎯 Estilo</label>
@@ -22,8 +22,11 @@
           <option value="concept-art">Concept Art</option>
         </select>
         
-        <button @click="enhanceAndSave" :disabled="loading" class="btn-enhance">
-          {{ loading ? 'Mejorando...' : '🚀 Mejorar y Guardar' }}
+        <button @click="enhancePrompt" :disabled="loading" class="btn-enhance">
+          {{ loading ? 'Mejorando...' : '✨ Mejorar' }}
+        </button>
+        <button @click="savePrompt" :disabled="!result || saving" class="btn-save">
+          {{ saving ? 'Guardando...' : '💾 Guardar' }}
         </button>
       </div>
       
@@ -31,6 +34,7 @@
         <label>✨ Prompt mejorado</label>
         <textarea v-model="result" rows="10" class="enhanced-prompt"></textarea>
         <button @click="copyResult" class="btn-copy">📋 Copiar</button>
+        <button @click="savePrompt" :disabled="!result || saving" class="btn-save">💾 Guardar</button>
       </div>
     </div>
 
@@ -104,6 +108,7 @@ const idea = ref('')
 const modelo = ref('zimage')
 const estilo = ref('cinematic')
 const loading = ref(false)
+const saving = ref(false)
 const result = ref('')
 const prompts = ref([])
 const modelos = ref([])
@@ -138,14 +143,14 @@ const loadPrompts = async () => {
 const nextPage = () => { if (page.value < totalPages.value) { page.value++; loadPrompts() }}
 const prevPage = () => { if (page.value > 1) { page.value--; loadPrompts() }}
 
-const enhanceAndSave = async () => {
+const enhancePrompt = async () => {
   if (!idea.value) return
   loading.value = true
   try {
-    const res = await fetch('/api/prompts/enhance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea: idea.value, modelo: modelo.value, estilo: estilo.value }) })
+    const res = await fetch('/api/prompts/enhance-smart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea: idea.value, model: modelo.value, estilo: estilo.value }) })
     const data = await res.json()
     result.value = data.prompt
-    await fetch('/api/prompts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea_inicial: idea.value, prompt_mejorado: data.prompt, modelo: modelo.value, pautas: estilos[estilo.value] }) })
+    await fetch('/api/prompts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea_inicial: idea.value, prompt_mejorado: data.prompt, model: modelo.value, pautas: estilos[estilo.value] }) })
     page.value = 1
     loadPrompts()
   } catch (e) { result.value = idea.value + ", " + estilos[estilo.value] }
@@ -154,11 +159,33 @@ const enhanceAndSave = async () => {
 
 const quickEnhance = (s) => { if (!idea.value) return; result.value = idea.value + ", " + estilos[s] }
 
-const loadModels = async () => { const res = await fetch('/api/models'); modelos.value = await res.json() }
+const savePrompt = async () => {
+  if (!result.value) return
+  saving.value = true
+  try {
+    await fetch('/api/prompts', { 
+      method: 'POST', 
+      headers: { 'Content-Type': 'application/json' }, 
+      body: JSON.stringify({ 
+        idea_inicial: idea.value, 
+        prompt_mejorado: result.value, 
+        modelo: modelo.value 
+      }) 
+    })
+    showCopyFeedback('✅ Guardado!')
+    page.value = 1
+    loadPrompts()
+  } catch (e) { 
+    showCopyFeedback('❌ Error') 
+  }
+  saving.value = false
+}
+
+const loadModels = async () => { const res = await fetch('/api/models/all'); modelos.value = await res.json() }
 
 const regenerateForEdit = async (p) => {
   try {
-    const res = await fetch('/api/prompts/enhance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea: p.idea_inicial, modelo: p.modelo }) })
+    const res = await fetch('/api/prompts/enhance-smart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea: p.idea_inicial, modelo: p.modelo }) })
     const data = await res.json()
     p.prompt_mejorado = data.prompt
   } catch (e) { p.prompt_mejorado += ", highly detailed" }
@@ -171,11 +198,30 @@ const deletePrompt = async (id) => { await fetch(`/api/prompts/${id}`, { method:
 const updateRating = async (p) => { await fetch(`/api/prompts/${p.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rating: p.rating }) }) }
 
 const copyResult = () => { 
-  navigator.clipboard.writeText(result.value).then(() => showCopyFeedback())
+  if (!result.value) return
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(result.value).then(() => showCopyFeedback()).catch(() => fallbackCopy(result.value))
+  } else {
+    fallbackCopy(result.value)
+  }
+}
+
+const fallbackCopy = (text) => {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.style.cssText = 'position:fixed;opacity:0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  try { document.execCommand('copy'); showCopyFeedback('📋 Copiado!') } catch { showCopyFeedback('❌ Error') }
+  document.body.removeChild(textarea)
 }
 
 const copyPromptItem = (text) => { 
-  navigator.clipboard.writeText(text).then(() => showCopyFeedback())
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showCopyFeedback()).catch(() => fallbackCopy(text))
+  } else {
+    fallbackCopy(text)
+  }
 }
 
 const showCopyFeedback = () => {
@@ -198,6 +244,7 @@ onMounted(() => { loadPrompts(); loadModels() })
 .input-section label, .result-section label { font-weight: bold; color: #4ecdc4; }
 textarea, select { background: #0f0f23; border: 1px solid #333; border-radius: 8px; padding: 12px; color: white; font-size: 14px; }
 .enhanced-prompt { font-family: monospace; color: #4ecdc4; resize: vertical; }
+.btn-save { background: #10b981; margin-left: 10px; }
 .btn-enhance { background: linear-gradient(135deg, #8b5cf6, #ec4899); border: none; padding: 14px; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
 .btn-enhance:disabled { opacity: 0.6; }
 .btn-copy, .btn-use { background: #4ecdc4; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; color: #0f0f23; font-weight: bold; }
