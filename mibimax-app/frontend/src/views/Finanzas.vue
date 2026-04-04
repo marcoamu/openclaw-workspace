@@ -21,7 +21,7 @@
         <div class="card"><div class="label">Balance</div><div class="value" :class="summary.balance >= 0 ? 'pos' : 'neg'">€{{ fmt(summary.balance) }}</div></div>
       </div>
       <div class="filters">
-        <select v-model="f.anio" @change="loadTx" class="select"><option value="">Año</option><option v-for="p in periodos" :key="p.anio" :value="p.anio">{{ p.anio }}</option></select>
+        <select v-model="f.anio" @change="loadTx" class="select"><option value="all">Todos</option><option v-for="p in periodos" :key="p.anio" :value="p.anio">{{ p.anio }}</option></select>
         <select v-model="f.tipo" @change="loadTx" class="select"><option value="">Tipo</option><option value="ingreso">Ingreso</option><option value="egreso">Gasto</option></select>
         <input v-model="f.search" @input="loadTx" placeholder="Buscar..." class="input">
         </div>
@@ -47,7 +47,7 @@
           </div>
         </div>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" v-if="f.anio !== 'all'">
         <table class="table"><thead><tr>
       <th @click="sortBy('fecha', 'tx')" class="sortable">Fecha {{ sortKeyTx === 'fecha' ? (sortDescTx ? '↓' : '↑') : '' }}</th>
       <th @click="sortBy('descripcion', 'tx')" class="sortable">Descripción {{ sortKeyTx === 'descripcion' ? (sortDescTx ? '↓' : '↑') : '' }}</th>
@@ -105,11 +105,13 @@
       <div class="rule-form">
         <input v-model="newRule.palabra" placeholder="Palabra clave (ej:uber)" class="input">
         <select v-model="newRule.categoria" class="select"><option v-for="c in categorias" :key="c.id" :value="c.nombre">{{ c.nombre }}</option></select>
-        <button @click="applyRule" class="btn-primary">🔄 Aplicar a todas</button>
+        <button @click="saveRule" class="btn-primary">💾 Guardar</button>
+        <button @click="applyRule" class="btn-sec">🔄 Probar y aplicar</button>
       </div>
       <p class="info">Se categorizarán automáticamente todas las transacciones que contengan esa palabra.</p>
       <div v-if="reglas.length" class="rules-list">
         <h3>Reglas existentes ({{ reglas.length }})</h3>
+        <button @click="applyAllRules" class="btn-primary">🔄 Actualizar Todo</button>
         <div v-for="r in reglas" :key="r.palabra" class="rule-item">
           <span class="rule-word">"{{ r.palabra }}"</span>
           <span class="arrow">→</span>
@@ -255,13 +257,12 @@ const fmt = (n) => new Intl.NumberFormat('es-ES').format(n || 0)
 
 const loadTx = async () => {
   const [s, t, p] = await Promise.all([
-    axios.get(API + '/api/finanzas/summary'),
-    axios.get(API + '/api/finanzas/transacciones?limit=100'),
+    axios.get(API + '/api/finanzas/summary?year=' + (f.value.anio || 'all')),
+    axios.get(API + '/api/finanzas/transacciones?year=' + (f.value.anio || 'all') + '&limit=200'),
     axios.get(API + '/api/finanzas/periodos')
   ])
   summary.value = s.data
   let data = t.data
-  if (f.value.anio) data = data.filter(x => x.anio == f.value.anio)
   if (f.value.tipo) data = data.filter(x => x.tipo === f.value.tipo)
   if (f.value.search) data = data.filter(x => x.descripcion?.toLowerCase().includes(f.value.search.toLowerCase()))
   data.sort((a, b) => {
@@ -275,6 +276,39 @@ const loadTx = async () => {
   periodos.value = p.data
 }
 
+const renderMainCharts = () => {
+  // If year is 'all', use por_categoria from summary
+  if (f.value.anio === 'all' && summary.value.por_categoria) {
+    catData.value = summary.value.por_categoria
+      .filter(c => c.total < 0)
+      .map(c => ({ cat: c.categoria, val: Math.abs(c.total) }))
+      .sort((a, b) => b.val - a.val)
+    return
+  }
+  // Otherwise build from transactions
+  const catMap = {}
+  transacciones.value.forEach(t => {
+    if (t.tipo === 'egreso' && t.categoria) {
+      catMap[t.categoria] = (catMap[t.categoria] || 0) + Math.abs(t.monto)
+    }
+  })
+  catData.value = Object.entries(catMap)
+    .map(([cat, val]) => ({ cat, val }))
+    .sort((a, b) => b.val - a.val)
+}
+
+const renderMesCharts = () => {
+  const catMap = {}
+  mesTx.value.forEach(t => {
+    if (t.tipo === 'egreso' && t.categoria) {
+      catMap[t.categoria] = (catMap[t.categoria] || 0) + Math.abs(t.monto)
+    }
+  })
+  mesCatData.value = Object.entries(catMap)
+    .map(([cat, val]) => ({ cat, val }))
+    .sort((a, b) => b.val - a.val)
+}
+
 const loadSinCat = async () => {
   const r = await axios.get(API + '/api/finanzas/transacciones-sin-cat')
   sinCat.value = r.data
@@ -285,14 +319,14 @@ const loadCat = async () => {
   categorias.value = r.data
 }
 
-const updateCatMes = async (id, cat) => { await axios.put(API + '/api/finanzas/transacciones/' + id + '/categoria', { categoria: cat }); loadMes(); }
+const updateCatMes = async (id, cat) => { await axios.put(API + '/api/finanzas/transacciones/' + id + '/categoria', { categoria: cat }); showToast('Categoría actualizada'); loadMes(); }
 const loadMes = async () => {
-  const anio = fMes.value.anio
+  const anio = fMes.value.anio || 'all'
   const mes = fMes.value.mes
-  let url = '/api/finanzas/transacciones?limit=100'
+  let url = `/api/finanzas/transacciones?year=${anio}&limit=200`
+  if (mes) url += `&month=${mes}`
   const r = await axios.get(API + url)
-  let data = r.data.filter(x => x.anio == anio)
-  if (mes) data = data.filter(x => x.mes == mes)
+  let data = r.data
   data.sort((a, b) => {
       let va = a[sortKey.value], vb = b[sortKey.value]
       if (sortKey.value === 'fecha') { va = new Date(va); vb = new Date(vb) }
@@ -352,6 +386,22 @@ const delRegla = async (palabra) => {
   if (!confirm('¿Eliminar regla?')) return
   await axios.delete(API + '/api/finanzas/reglas/' + palabra)
   loadReglas()
+}
+
+const applyAllRules = async () => {
+  if (!confirm('¿Aplicar todas las reglas a todas las transacciones?')) return
+  const r = await axios.post(API + '/api/finanzas/aplicar-reglas-todas')
+  alert('✅ ' + r.data.transacciones_actualizadas + ' transacciones actualizadas con ' + r.data.reglas_aplicadas + ' reglas')
+  loadTx()
+  loadSinCat()
+}
+
+const saveRule = async () => {
+  if (!newRule.value.palabra || !newRule.value.categoria) return
+  await axios.post(API + '/api/finanzas/reglas', newRule.value)
+  alert('✅ Regla guardada')
+  loadReglas()
+  newRule.value = { palabra: '', categoria: '' }
 }
 
 const applyRule = async () => {

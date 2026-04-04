@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/root/.openclaw/workspace/scripts/alerts/memory_learning.py", line 168, in <module>
+    result = generate_weekly_summary()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.openclaw/workspace/scripts/alerts/memory_learning.py", line 138, in generate_weekly_summary
+    spending = analyze_spending_patterns()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.openclaw/workspace/scripts/alerts/memory_learning.py", line 31, in analyze_spending_patterns
+    conn = get_db()
+           ^^^^^^^^
+  File "/root/.openclaw/workspace/scripts/alerts/memory_learning.py", line 20, in get_db
+    return psycopg2.connect(**DB_CONFIG)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.OperationalError: connection to server at "localhost" (127.0.0.1), port 5432 failed: FATAL:  password authentication failed for user "postgres"
+connection to server at "localhost" (127.0.0.1), port 5432 failed: FATAL:  password authentication failed for user "postgres"

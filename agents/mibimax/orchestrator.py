@@ -1,170 +1,299 @@
 """
-MiMultiMax - Multi-Agent Orchestrator with LangGraph
+🤖 MiMultiMax Multi-Agent System
+LangGraph-based with MiniMax for powerful AI agents
 """
 
 import os
-import uuid
+import json
+import requests
+import psycopg2
 from typing import TypedDict, List
-from datetime import datetime
-
 from langgraph.graph import StateGraph, END
-from langgraph.checkpoint.memory import MemorySaver
 
-from agents import (
-    ResearcherAgent, CoderAgent, FinanceAgent, 
-    ContentAgent, WriterAgent, AgentContext
-)
-from memory.shared_memory import memory
+# Database
+DB_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/knowledge_base")
 
-AGENTS = {
-    "researcher": ResearcherAgent(),
-    "coder": CoderAgent(),
-    "finance": FinanceAgent(),
-    "content": ContentAgent(),
-    "writer": WriterAgent()
+def get_db():
+    return psycopg2.connect(DB_URL)
+
+# MiniMax Configuration
+MINIMAX_API_KEY = os.getenv("MINIMAX_API_KEY", "sk-cp-GqHpEplSm4tcY6gLqJvCVyLQgu-Sv7BRQyIs3gD1wHlJm8gFQACI1Pl-XLM8jVb2PeyKe6vIY40RWrRdo1dVA5W1t0B6P8mOfsFdXhalkhFXoinBmZLGYtU")
+MINIMAX_BASE = "https://api.minimax.io/v1"
+
+def call_minimax(prompt: str, system_prompt: str = None) -> str:
+    """Call MiniMax API with Claude-compatible endpoint"""
+    headers = {
+        "Authorization": f"Bearer {MINIMAX_API_KEY}",
+        "Content-Type": "application/json"
+    }
+    
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+    
+    payload = {
+        "model": "MiniMax-M2.1",
+        "messages": messages,
+        "max_tokens": 4000,
+        "temperature": 0.7
+    }
+    
+    try:
+        response = requests.post(
+            f"{MINIMAX_BASE}/chat/completions",
+            headers=headers,
+            json=payload,
+            timeout=120
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            return result["choices"][0]["message"]["content"]
+        else:
+            return f"Error: {response.status_code} - {response.text[:200]}"
+    except Exception as e:
+        return f"Error: {str(e)}"
+
+# Agent System Prompts
+AGENT_PROMPTS = {
+    "research": """Eres un investigador experto especializado en análisis profundo de contenido, competidores y tendencias. 
+
+Tu trabajo:
+1. Investigar exhaustivamente el tema
+2. Buscar fuentes confiables
+3. Proporcionar análisis detallado con datos
+4. Dar recomendaciones actionables
+5. Suggest siguientes pasos de investigación
+
+Siempre sé específico, usa datos cuando existan, y proporciona valor real.""",
+
+    "finance": """Eres un analista financiero experto en gestión de finanzas personales y corporativas.
+
+Tu trabajo:
+1. Analizar transacciones y patrones de gasto
+2. Calcular métricas financieras relevantes
+3. Proporcionar recomendaciones basadas en números
+4. Sugerir optimizaciones de presupuesto
+5. Predecir tendencias si hay datos suficientes
+
+Usa всегда valores concretos y proporciona consejos prácticos.""",
+
+    "frontend": """Eres un desarrollador Frontend experto en Vue.js 3, CSS moderno y diseño de interfaces.
+
+Tu trabajo:
+1. Escribir código Vue.js limpio y funcional
+2. Usar Composition API con <script setup>
+3. Diseñar interfaces modernas y usables
+4. Integrar APIs correctamente
+5. Aplicar mejores prácticas de UX
+
+Proporciona código listo para copiar y usar.""",
+
+    "backend": """Eres un desarrollador Backend experto en FastAPI, PostgreSQL y arquitectura de APIs.
+
+Tu trabajo:
+1. Escribir código Python/FastAPI robusto
+2. Diseñar endpoints RESTful eficientes
+3. Crear consultas SQL optimizadas
+4. Implementar autenticación y seguridad
+5. Documentar la API
+
+Proporciona código production-ready con buenas prácticas."""
 }
 
-class OrchestratorState(TypedDict):
-    session_id: str
-    task: str
-    current_agent: str
-    agent_results: dict
-    final_result: str
-    error: str
+class AgentState(TypedDict):
+    task_id: int
+    task_title: str
+    task_description: str
+    agent_type: str
+    result: str
+    status: str
 
-class MiMultiMaxOrchestrator:
+def research_agent(state: AgentState) -> AgentState:
+    """Research agent with MiniMax"""
+    prompt = f"""Analiza y resuelve esta tarea de investigación:
+
+TÍTULO: {state['task_title']}
+DESCRIPCIÓN: {state['task_description']}
+
+Proporciona:
+1. 📊 Resumen de tu análisis (mínimo 3 párrafos)
+2. 🔍 Fuentes y datos relevantes
+3. 💡 Recomendaciones concretas (mínimo 3)
+4. 👉 Próximos pasos sugeridos
+
+Sé exhaustivo y proporciona valor real."""
+
+    state["result"] = f"📚 **INVESTIGACIÓN COMPLETADA**\n\n{call_minimax(prompt, AGENT_PROMPTS['research'])}\n\n---\n**Tarea:** {state['task_title']}"
+    state["status"] = "review"
+    save_memory(state["task_id"], "research", state["result"])
+    return state
+
+def finance_agent(state: AgentState) -> AgentState:
+    """Finance agent with MiniMax"""
+    prompt = f"""Analiza y resuelve esta tarea financiera:
+
+TÍTULO: {state['task_title']}
+DESCRIPCIÓN: {state['task_description']}
+
+Proporciona:
+1. 📈 Análisis de la situación actual con números
+2. 💰 Métricas relevantes (totales, promedios,%)
+3. 🎯 Recomendaciones financieras específicas
+4. 📋 Plan de acción concreto
+
+Usa siempre valores numéricos concretos."""
+
+    state["result"] = f"💰 **ANÁLISIS FINANCIERO COMPLETADO**\n\n{call_minimax(prompt, AGENT_PROMPTS['finance'])}\n\n---\n**Tarea:** {state['task_title']}"
+    state["status"] = "review"
+    save_memory(state["task_id"], "finance", state["result"])
+    return state
+
+def frontend_agent(state: AgentState) -> AgentState:
+    """Frontend agent with MiniMax"""
+    prompt = f"""Implementa la solución para esta tarea de frontend:
+
+TÍTULO: {state['task_title']}
+DESCRIPCIÓN: {state['task_description']}
+
+Proporciona:
+1. 💻 Código Vue.js completo y funcional
+2. 🎨 Explicación de componentes
+3. 🔌 Cómo integrar con la API
+4. ✨ Estilos CSS necesarios
+
+Sigue las mejores prácticas de Vue 3 Composition API."""
+
+    state["result"] = f"🎨 **DESARROLLO FRONTEND COMPLETADO**\n\n{call_minimax(prompt, AGENT_PROMPTS['frontend'])}\n\n---\n**Tarea:** {state['task_title']}"
+    state["status"] = "review"
+    save_memory(state["task_id"], "frontend", state["result"])
+    return state
+
+def backend_agent(state: AgentState) -> AgentState:
+    """Backend agent with MiniMax"""
+    prompt = f"""Implementa la solución para esta tarea de backend:
+
+TÍTULO: {state['task_title']}
+DESCRIPCIÓN: {state['task_description']}
+
+Proporciona:
+1. 🐍 Código Python/FastAPI completo
+2. 🗄️ Consultas SQL necesarias
+3. 📝 Explicación de la implementación
+4. ✅ Cómo probar la API
+
+Sigue las mejores prácticas de FastAPI."""
+
+    state["result"] = f"⚙️ **DESARROLLO BACKEND COMPLETADO**\n\n{call_minimax(prompt, AGENT_PROMPTS['backend'])}\n\n---\n**Tarea:** {state['task_title']}"
+    state["status"] = "review"
+    save_memory(state["task_id"], "backend", state["result"])
+    return state
+
+def router(state: AgentState) -> str:
+    """Route to appropriate agent"""
+    task = f"{state['task_title']} {state['task_description']}".lower()
+    
+    if any(k in task for k in ["investig", "analizar", "buscar", "competidor", "investigación", "research", "contenido", "creador", "analisis"]):
+        return "research"
+    if any(k in task for k in ["finanz", "dinero", "gasto", "ingreso", "presupuesto", "categor", "finance", "transaccion"]):
+        return "finance"
+    if any(k in task for k in ["frontend", "vue", "ui", "interfaz", "diseño", "vista", "componente", "css", "estilo", "interfaz"]):
+        return "frontend"
+    return "backend"
+
+def save_memory(task_id: int, agent_type: str, result: str):
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO agent_memory (task_id, agent_type, result, created_at)
+            VALUES (%s, %s, %s, NOW())
+        """, (task_id, agent_type, result))
+        conn.commit()
+        cur.close()
+        conn.close()
+    except:
+        pass
+
+def create_graph():
+    workflow = StateGraph(AgentState)
+    workflow.add_node("research", research_agent)
+    workflow.add_node("finance", finance_agent)
+    workflow.add_node("frontend", frontend_agent)
+    workflow.add_node("backend", backend_agent)
+    
+    workflow.add_conditional_edges(
+        "__start__",
+        lambda state: router(state),
+        {"research": "research", "finance": "finance", "frontend": "frontend", "backend": "backend"}
+    )
+    
+    workflow.add_edge("research", END)
+    workflow.add_edge("finance", END)
+    workflow.add_edge("frontend", END)
+    workflow.add_edge("backend", END)
+    
+    return workflow.compile()
+
+class AgentOrchestrator:
     def __init__(self):
-        self.session_id = str(uuid.uuid4())
-        self.checkpointer = MemorySaver()
-        self.graph = self._build_graph()
+        self.graph = create_graph()
     
-    def _build_graph(self):
-        g = StateGraph(OrchestratorState)
+    def process_task(self, task_id: int, title: str, description: str, agent_type: str = None):
+        agent = agent_type or router({"task_title": title, "task_description": description})
         
-        g.add_node("router", self._router_node)
-        g.add_node("researcher", self._researcher_node)
-        g.add_node("coder", self._coder_node)
-        g.add_node("finance", self._finance_node)
-        g.add_node("content", self._content_node)
-        g.add_node("writer", self._writer_node)
-        g.add_node("finalize", self._finalize_node)
+        state = self.graph.invoke({
+            "task_id": task_id,
+            "task_title": title,
+            "task_description": description or "",
+            "agent_type": agent,
+            "result": "",
+            "status": "inprogress"
+        })
         
-        g.set_entry_point("router")
-        g.add_conditional_edges("router", self._route_to_agent, 
-            ["researcher", "coder", "finance", "content", "writer"])
+        # Update DB
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            UPDATE kanban_tasks
+            SET status = %s, result_text = %s, comments = %s, agent = %s, updated_at = NOW()
+            WHERE id = %s
+        """, (state["status"], state["result"], f"Procesado por {state['agent_type']} con MiniMax", state["agent_type"], task_id))
+        conn.commit()
+        cur.close()
+        conn.close()
         
-        g.add_edge("researcher", "writer")
-        g.add_edge("coder", "writer")
-        g.add_edge("finance", "writer")
-        g.add_edge("content", "writer")
-        g.add_edge("writer", "finalize")
-        g.add_edge("finalize", END)
-        
-        return g.compile(checkpointer=self.checkpointer)
-    
-    def _route_to_agent(self, state: OrchestratorState) -> str:
-        task = state["task"].lower()
-        if any(w in task for w in ["busca", "investiga", "research"]): return "researcher"
-        if any(w in task for w in ["codigo", "programa", "code"]): return "coder"
-        if any(w in task for w in ["finanza", "dinero", "gasto"]): return "finance"
-        if any(w in task for w in ["contenido", "video", "tiktok"]): return "content"
-        return "researcher"
-    
-    def _router_node(self, state: OrchestratorState) -> OrchestratorState:
-        state["current_agent"] = self._route_to_agent(state)
         return state
-    
-    def _run_agent(self, agent_name: str, task: str, session_id: str) -> dict:
-        agent = AGENTS.get(agent_name)
-        if not agent:
-            return {"error": f"Agent {agent_name} not found"}
-        
-        context: AgentContext = {
-            "name": agent_name,
-            "role": agent.role,
-            "task": task,
-            "input_data": {},
-            "output_data": {},
-            "memory": {},
-            "session_id": session_id
-        }
-        
-        try:
-            result = agent.execute(context)
-            return result.get("output_data", {})
-        except Exception as e:
-            return {"error": str(e)}
-    
-    def _researcher_node(self, state: OrchestratorState) -> OrchestratorState:
-        result = self._run_agent("researcher", state["task"], state["session_id"])
-        state["agent_results"]["researcher"] = result
-        memory.write("researcher", "last_result", result, state["session_id"])
-        return state
-    
-    def _coder_node(self, state: OrchestratorState) -> OrchestratorState:
-        result = self._run_agent("coder", state["task"], state["session_id"])
-        state["agent_results"]["coder"] = result
-        memory.write("coder", "last_result", result, state["session_id"])
-        return state
-    
-    def _finance_node(self, state: OrchestratorState) -> OrchestratorState:
-        result = self._run_agent("finance", state["task"], state["session_id"])
-        state["agent_results"]["finance"] = result
-        memory.write("finance", "last_result", result, state["session_id"])
-        return state
-    
-    def _content_node(self, state: OrchestratorState) -> OrchestratorState:
-        result = self._run_agent("content", state["task"], state["session_id"])
-        state["agent_results"]["content"] = result
-        memory.write("content", "last_result", result, state["session_id"])
-        return state
-    
-    def _writer_node(self, state: OrchestratorState) -> OrchestratorState:
-        all_results = memory.read_all(state["session_id"])
-        results_summary = "\n\n".join([f"## {k.upper()}\n{str(v)[:300]}" for k,v in all_results.items()])
-        task = f"Combina: {state['task']}\n\n{results_summary}"
-        result = self._run_agent("writer", task, state["session_id"])
-        state["agent_results"]["writer"] = result
-        return state
-    
-    def _finalize_node(self, state: OrchestratorState) -> OrchestratorState:
-        writer_result = state["agent_results"].get("writer", {})
-        state["final_result"] = writer_result.get("content", "Sin resultado")
-        return state
-    
-    def run(self, task: str, session_id: str = None) -> dict:
-        if not session_id:
-            session_id = self.session_id
-        
-        initial_state: OrchestratorState = {
-            "session_id": session_id,
-            "task": task,
-            "current_agent": "router",
-            "agent_results": {},
-            "final_result": "",
-            "error": ""
-        }
-        
-        # Add thread_id to config
-        config = {"configurable": {"thread_id": session_id}}
-        
-        try:
-            result = self.graph.invoke(initial_state, config)
-            return {
-                "status": "completed",
-                "session_id": session_id,
-                "results": result.get("agent_results", {}),
-                "final": result.get("final_result", "")
-            }
-        except Exception as e:
-            return {"status": "error", "error": str(e)}
-
-def run_task(task: str, session_id: str = None) -> dict:
-    orch = MiMultiMaxOrchestrator()
-    return orch.run(task, session_id)
-
-def get_session_memory(session_id: str) -> dict:
-    return memory.read_all(session_id)
 
 if __name__ == "__main__":
-    print("🤖 LangGraph Orchestrator ready!")
+    import time
+    o = AgentOrchestrator()
+    print("🤖 Multi-Agent System con MiniMax M2.1")
+    
+    while True:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT id, title, description, agent
+            FROM kanban_tasks
+            WHERE status = 'todo'
+            ORDER BY 
+                CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+                id DESC
+            LIMIT 2
+        """)
+        tasks = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+        if tasks:
+            for task in tasks:
+                task_id, title, description, agent = task
+                print(f"🔄 Procesando: {title[:40]}...")
+                result = o.process_task(task_id, title, description, agent)
+                print(f"✅ {result['agent_type']}: {title[:30]}...")
+        else:
+            print(".", end="", flush=True)
+        
+        time.sleep(15)

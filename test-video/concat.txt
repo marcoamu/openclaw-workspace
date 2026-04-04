@@ -1,0 +1,9 @@
+file 'elaborate1.png'
+duration 4
+file 'elaborate2.png'
+duration 4
+file 'elaborate3.png'
+duration 4
+file 'elaborate4.png'
+duration 4
+file 'elaborate5.png'

@@ -62,6 +62,7 @@
       <div v-for="p in paginatedPrompts" :key="p.id" class="prompt-card">
         <div class="prompt-header">
           <span class="model-badge" :style="{ background: getModelColor(p.modelo) }">{{ p.modelo }}</span>
+          <span class="status-badge" :class="p.status">{{ getStatusIcon(p.status) }} {{ p.status }}</span>
           <span>{{ formatDate(p.created_at) }}</span>
           <button v-if="!p.editing" @click="toggleEdit(p)" class="btn-edit">✏️</button>
           <button @click="deletePrompt(p.id)" class="btn-delete">🗑️</button>
@@ -131,8 +132,9 @@ const paginatedPrompts = computed(() => prompts.value)
 const totalPages = computed(() => Math.ceil(total.value / perPage.value))
 
 const loadPrompts = async () => {
-  const res = await fetch('/api/prompts')
+  const res = await fetch('/api/prompts-with-status')
   let data = await res.json()
+  if (data.prompts) data = data.prompts
   if (sortBy.value === 'newest') data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
   else if (sortBy.value === 'oldest') data.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
   else data.sort((a, b) => (b.rating || 0) - (a.rating || 0))
@@ -229,6 +231,7 @@ const showCopyFeedback = () => {
   setTimeout(() => copyFeedback.value = false, 2000)
 }
 
+const getStatusIcon = (s) => ({ pending: "🟡", processing: "🔵", completed: "✅" }[s] || "🟡")
 const getModelColor = (m) => ({ zimage: '#8b5cf6', sd: '#3b82f6', dalle: '#10b981', midjourney: '#f59e0b' }[m] || '#6b7280')
 const formatDate = (d) => d ? new Date(d).toLocaleDateString('es') : ''
 
@@ -257,6 +260,10 @@ textarea, select { background: #0f0f23; border: 1px solid #333; border-radius: 8
 .prompt-card { background: #1a1a2e; padding: 20px; border-radius: 12px; margin-bottom: 15px; }
 .prompt-header { display: flex; gap: 15px; align-items: center; margin-bottom: 15px; flex-wrap: wrap; }
 .model-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; color: white; }
+.status-badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+.status-badge.pending { background: #f59e0b; color: white; }
+.status-badge.processing { background: #3b82f6; color: white; }
+.status-badge.completed { background: #10b981; color: white; }
 .btn-edit, .btn-delete { background: #333; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
 .prompt-content { margin-bottom: 15px; }
 .prompt-idea, .prompt-result { padding: 10px; background: #0f0f23; border-radius: 8px; margin-bottom: 8px; font-size: 13px; }

@@ -1,0 +1,58 @@
+{
+  "date": "2026-03-30T09:00:01.551680",
+  "monthly_balance": -945.02,
+  "spending_analysis": {
+    "by_day_of_week": {
+      "Domingo": 1713.37,
+      "Lunes": 1590.32,
+      "Martes": 542.96,
+      "Mi\u00e9rcoles": 149.89,
+      "Jueves": 2206.61,
+      "Viernes": 242.35,
+      "S\u00e1bado": 252.82
+    },
+    "by_category_trend": {},
+    "anomalies": [],
+    "insights": [
+      "\ud83d\udcca D\u00edas de m\u00e1s gasto: Jueves (\u20ac2207)",
+      "\ud83d\udcc9 D\u00edas de menos gasto: Mi\u00e9rcoles (\u20ac150)",
+      "\ud83d\udcc9 Transporte: -62.7% vs mes anterior",
+      "\ud83d\udcc9 Desayuno: -35.0% vs mes anterior",
+      "\ud83d\udcc9 Inversiones: -100.0% vs mes anterior",
+      "\ud83d\udcc9 Servicios Telefono: -100.0% vs mes anterior",
+      "\ud83d\udcc9 Supermercado: -26.2% vs mes anterior",
+      "\ud83d\udcc9 Salud: -100.0% vs mes anterior",
+      "\ud83d\udcc9 Compras Online: -75.4% vs mes anterior",
+      "\ud83d\udcc9 Peluqueria: -100.0% vs mes anterior",
+      "\ud83d\udcc9 Servicios luz: -100.0% vs mes anterior",
+      "\ud83d\udcc9 Restaurantes: -100.0% vs mes anterior",
+      "\ud83d\udcb0 Top gastos este mes:",
+      "   1. Hipoteca: \u20ac693",
+      "   2. Supermercado: \u20ac111",
+      "   3. Comunidad propietarios: \u20ac93",
+      "   4. Compras Online: \u20ac37",
+      "   5. Transporte: \u20ac7"
+    ]
+  },
+  "income_analysis": {
+    "total_income": 5255.39,
+    "income_sources": [
+      {
+        "source": "Salario",
+        "amount": 5248.06
+      },
+      {
+        "source": "Transporte",
+        "amount": 7.3
+      },
+      {
+        "source": "Intereses",
+        "amount": 0.03
+      }
+    ],
+    "insights": [
+      "\ud83d\udcb5 Ingresos 3 meses: \u20ac5255"
+    ]
+  },
+  "recommendations": []
+}

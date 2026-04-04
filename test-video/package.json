@@ -1,0 +1,19 @@
+{
+  "name": "test-video",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "remotion build Root.tsx HelloWorld out/video.mp4"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "remotion": "^4.0.436"
+  },
+  "devDependencies": {
+    "@remotion/cli": "^4.0.436"
+  }
+}

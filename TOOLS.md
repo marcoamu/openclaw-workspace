@@ -230,3 +230,123 @@ Wrap common commands with rtk to reduce token usage 60-90%:
 
 Simple web interface to chat with Ollama (llama3.2:1b)
 
+
+---
+
+## 🎬 New Installed Skills (2026-03-21)
+
+| Skill | Función |
+|-------|---------|
+| remotion | Video generation con Remotion |
+| academic-deep-research | Búsqueda académica profunda |
+| 3d-model-generation | Generación de modelos 3D |
+
+### Usage:
+- `remotion` - Videos from templates
+- `academic-deep-research` - Papers y research
+- `3d-model-generation` - 3D models
+
+
+---
+
+## 🖼️ Image & Video Skills (2026-03-21)
+
+| Skill | Función |
+|-------|---------|
+| openclaw-comfyui-imagegenerate | ComfyUI image generation |
+| comfyui-video | ComfyUI video generation |
+| prompt-architect | Architecture de prompts |
+| prompt-enhancer | Mejora de prompts |
+| promptify | Prompt optimization |
+
+
+---
+
+## 🤖 Claude Code Agents
+
+### Agentes especializados configurados:
+
+| Agente | Función | Ubicación |
+|--------|---------|-----------|
+| 🎨 Frontend Expert | Vue, React, Tailwind, UI | `/root/.openclaw/workspace/claude-agents/frontend-expert.md` |
+| ⚙️ Backend Expert | Python, FastAPI, DB, Docker | `/root/.openclaw/workspace/claude-agents/backend-expert.md` |
+
+### Scripts de ejecución:
+```bash
+# Frontend
+/root/.openclaw/workspace/scripts/claude-code/frontend.sh "crea un componente Vue"
+
+# Backend  
+/root/.openclaw/workspace/scripts/claude-code/backend.sh "crea un endpoint API"
+```
+
+### Uso directo:
+```bash
+# Frontend
+claude -p "Eres experto en Frontend Vue.js..." --allowed-tools "Bash,Read,Edit,Write"
+
+# Backend
+claude -p "Eres experto en Backend Python..." --allowed-tools "Bash,Read,Edit,Write"
+```
+
+### Cuándo usar:
+- **Frontend Expert**: Componentes Vue/React, Tailwind, CSS, responsive
+- **Backend Expert**: APIs, DB, Docker, autenticación, arquitectura
+
+---
+
+## 📚 Skills Documentation
+Ver: `/root/.openclaw/workspace/SKILLS.md`
+
+---
+
+## 🤖 Multi-Agent Team System (LangGraph)
+
+### Ubicación
+`/root/.openclaw/workspace/multi-agent/`
+
+### Agentes especializados:
+
+| # | Agente | Función | Uso |
+|---|--------|---------|-----|
+| 1 | 🔍 **Research** | Investigación web | Tareas de búsqueda |
+| 2 | 💻 **Code** | Generación código simple | Scripts básicos |
+| 3 | ✍️ **Writer** | Escritura documentos | Contenido, blogs |
+| 4 | 🔎 **Review** | Revisión código | Feedback, mejoras |
+| 5 | ⚡ **Claude Code** | Código complejo | Frontend/Backend avanzado |
+
+### Para usar:
+```bash
+cd /root/.openclaw/workspace/multi-agent
+source /root/.openclaw/workspace/venv_langgraph/bin/activate
+python3
+>>> from team import AgentTeam
+>>> team = AgentTeam()
+>>> team.run_task("tu tarea aquí")
+```
+
+### Memoria compartida:
+- Todos los agentes comparten contexto
+- Historial de acciones
+- Búsqueda en memoria
+
+---
+
+## 🤖 Agentes Actualizados
+
+| # | Agente | Modelo | Uso |
+|---|--------|---------|-----|
+| 1 | 🔍 **Research** | Ollama | Búsquedas simples |
+| 2 | 💻 **Code** | Ollama | Código simple |
+| 3 | ✍️ **Writer** | Ollama | Documentos |
+| 4 | 🔎 **Review** | Ollama | Revisiones simples |
+| 5 | ⚡ **Claude Code** | Claude CLI | Código complejo |
+| 6 | 🧠 **OpenClaw** | MiniMax-M2.5 | **Investigación y análisis profundo** |
+
+### Flujo de selección:
+
+```
+Tarea compleja de código → Claude Code
+Investigación/Análisis → Openclaw (MiniMax)
+Tareas simples → Ollama agents
+```

@@ -1,16 +1,37 @@
 #!/bin/bash
-# RTK wrapper for OpenClaw exec commands
-# Usage: ./rtk-wrapper.sh <command>
+# RTK Wrapper - Reduce Token Usage for Common Commands
+# Wraps commands with token-efficient output
 
-export PATH="$HOME/.local/bin:$PATH"
+COMMAND="$1"
+shift
 
-case "$1" in
-  ls|list) rtk ls "${@:2}" ;;
-  cat|read) rtk read "$2" ;;
-  git) rtk git "${@:2}" ;;
-  git-status) rtk git status ;;
-  git-diff) rtk git diff ;;
-  test) rtk test "${@:2}" ;;
-  docker) rtk docker "${@:2}" ;;
-  *) "$@" ;;
+case "$COMMAND" in
+    "ls")
+        ls -la "$@" | head -20
+        ;;
+    "cat")
+        head -50 "$1"
+        ;;
+    "git")
+        git "$@" | head -30
+        ;;
+    "grep")
+        grep "$@" | head -20
+        ;;
+    "ps")
+        ps aux | head -15
+        ;;
+    "df")
+        df -h | grep -v tmpfs
+        ;;
+    "free")
+        free -h
+        ;;
+    "ss")
+        ss -tlnp | head -20
+        ;;
+    *)
+        echo "RTK: Unknown command: $COMMAND"
+        echo "Usage: rtk <command>"
+        ;;
 esac

@@ -91,6 +91,62 @@
         <span class="link-icon">💡</span>
         <span class="link-label">Ideas</span>
       </router-link>
+      <router-link to="/analyzed-content" class="link-card">
+        <span class="link-icon">📊</span>
+        <span class="link-label">Analizado</span>
+      </router-link>
+      <router-link to="/auto-reflexion" class="link-card">
+        <span class="link-icon">🌙</span>
+        <span class="link-label">Auto-Reflexión</span>
+      </router-link>
+      <router-link to="/kanban" class="link-card">
+        <span class="link-icon">📋</span>
+        <span class="link-label">Kanban</span>
+      </router-link>
+      <router-link to="/content" class="link-card">
+        <span class="link-icon">📺</span>
+        <span class="link-label">Contenido</span>
+      </router-link>
+      <router-link to="/agents" class="link-card">
+        <span class="link-icon">🤖</span>
+        <span class="link-label">Agentes</span>
+      </router-link>
+      <router-link to="/artemis" class="link-card">
+        <span class="link-icon">🚀</span>
+        <span class="link-label">Artemis</span>
+      </router-link>
+      <router-link to="/research" class="link-card">
+        <span class="link-icon">🔍</span>
+        <span class="link-label">Research</span>
+      </router-link>
+      <router-link to="/dashboard" class="link-card">
+        <span class="link-icon">📊</span>
+        <span class="link-label">Dashboard</span>
+      </router-link>
+      <router-link to="/import-csv" class="link-card">
+          <span class="link-icon">📥</span>
+          <span class="link-label">Importar CSV</span>
+        </router-link>
+      <router-link to="/artemis" class="link-card">
+          <span class="link-icon">🚀</span>
+          <span class="link-label">Artemis II</span>
+        </router-link>
+      <router-link to="/model-guides" class="link-card">
+        <span class="link-icon">🤖</span>
+        <span class="link-label">Modelos</span>
+      </router-link>
+      <router-link to="/plan-settings" class="link-card">
+        <span class="link-icon">⚙️</span>
+        <span class="link-label">Plan Settings</span>
+      </router-link>
+      <router-link to="/plan-usage" class="link-card">
+        <span class="link-icon">📈</span>
+        <span class="link-label">Plan Usage</span>
+      </router-link>
+      <router-link to="/prompt-enhancer" class="link-card">
+        <span class="link-icon">✨</span>
+        <span class="link-label">Mejorar Prompt</span>
+      </router-link>
       <router-link to="/prompts" class="link-card">
         <span class="link-icon">🎨</span>
         <span class="link-label">Prompts</span>
@@ -103,6 +159,18 @@
         <span class="link-icon">📰</span>
         <span class="link-label">Noticias</span>
       </router-link>
+      <router-link to="/import-csv" class="link-card">
+          <span class="link-icon">📥</span>
+          <span class="link-label">Importar CSV</span>
+        </router-link>
+      <router-link to="/artemis" class="link-card">
+          <span class="link-icon">🚀</span>
+          <span class="link-label">Artemis II</span>
+        </router-link>
+      <router-link to="/model-guides" class="link-card">
+          <span class="link-icon">🤖</span>
+          <span class="link-label">Modelos IA</span>
+        </router-link>
       <router-link to="/settings" class="link-card">
         <span class="link-icon">⚙️</span>
         <span class="link-label">Ajustes</span>

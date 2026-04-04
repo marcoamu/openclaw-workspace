@@ -2,7 +2,12 @@
   <div class="view">
     <div class="header">
       <h1>📺 Gestión de Contenido</h1>
-      <button @click="load" class="btn-refresh">🔄</button>
+      <div class="header-actions">
+        <button @click="syncAll" :disabled="syncing" class="btn-sync">
+          {{ syncing ? '⏳ Extrayendo...' : '📥 Extraer contenido' }}
+        </button>
+        <button @click="load" class="btn-refresh">🔄</button>
+      </div>
     </div>
     
     <div class="tabs">
@@ -14,6 +19,24 @@
       </button>
       <button :class="{ active: tab === 'linkedin' }" @click="tab = 'linkedin'">
         💼 LinkedIn <span class="count">{{ content.linkedin.length }}</span>
+      </button>
+      <button :class="{ active: tab === 'reddit' }" @click="tab = 'reddit'; loadReddit()">
+        🤖 Reddit <span class="count">{{ (content.reddit || []).length }}</span>
+      </button>
+      <button :class="{ active: tab === 'github' }" @click="tab = 'github'; loadGithub()">
+        🐙 GitHub <span class="count">{{ (content.github || []).length }}</span>
+      </button>
+    </div>
+
+    <div class="days-filter">
+      <button 
+        v-for="d in days" 
+        :key="d.date"
+        :class="{ active: selectedDay === d.date }"
+        @click="selectedDay = selectedDay === d.date ? '' : d.date"
+        class="day-btn"
+      >
+        {{ d.label }}
       </button>
     </div>
 
@@ -37,7 +60,7 @@
           <p class="creator">👤 {{ getCreatorName(c.creator_id) }}</p>
           <div class="dates">
             <span v-if="c.fecha_publicacion" class="date-pub">📅 {{ formatDate(c.fecha_publicacion) }}</span>
-            <span class="date-extract">🕒 Extraído: {{ formatDate(c.fecha_extraccion) }}</span>
+            <span class="date-added">📅 Añadido: {{ formatDate(c.fecha_extraccion) }}</span>
           </div>
         </div>
         <div class="card-stats">
@@ -114,24 +137,54 @@ import axios from 'axios'
 
 const API = ''
 const tab = ref('tiktok')
-const content = ref({ tiktok: [], youtube: [], linkedin: [] })
+const content = ref({ tiktok: [], youtube: [], linkedin: [], reddit: [], github: [] })
 const creators = ref({ tiktok: [], youtube: [], linkedin: [] })
 const filterCreator = ref('')
 const showEdit = ref(false)
 const showTranscripcion = ref(false)
 const editData = ref({})
 const currentTranscripcion = ref('')
+const syncing = ref(false)
+const selectedDay = ref('')
+const days = ref([])
 
 const allCreators = computed(() => [...creators.value.tiktok, ...creators.value.youtube, ...creators.value.linkedin])
 const currentContent = computed(() => content.value[tab.value] || [])
 const filteredContent = computed(() => {
-  if (!filterCreator.value) return currentContent.value
-  return currentContent.value.filter(c => c.creator_id === filterCreator.value)
+  let result = currentContent.value
+  if (filterCreator.value) {
+    result = result.filter(c => c.creator_id === filterCreator.value)
+  }
+  if (selectedDay.value) {
+    result = result.filter(c => c.fecha_extraccion?.startsWith(selectedDay.value))
+  }
+  return result
 })
 
 const getCreatorName = (id) => {
   const c = allCreators.value.find(x => x.id === id)
   return c?.display || c?.name || 'Desconocido'
+}
+
+const syncAll = async () => {
+  if (syncing.value) return
+  syncing.value = true
+  try {
+    const res = await axios.post(API + '/api/content/sync-all')
+    const results = res.data
+    let msg = '✅ Extracción completada:\n'
+    for (const [platform, count] of Object.entries(results)) {
+      if (count > 0) msg += `• ${platform}: ${count} nuevos\n`
+    }
+    if (Object.values(results).every(v => v === 0)) {
+      msg = 'ℹ️ No se encontraron nuevos contenidos'
+    }
+    alert(msg)
+    await load()
+  } catch (e) {
+    alert('Error al sincronizar: ' + e.message)
+  }
+  syncing.value = false
 }
 
 const load = async () => {
@@ -143,6 +196,22 @@ const load = async () => {
   ])
   content.value = c.data
   creators.value = { tiktok: t.data || [], youtube: y.data || [], linkedin: l.data || [] }
+  
+  // Build days filter
+  const daySet = new Set()
+  Object.values(c.data).forEach(arr => {
+    if (Array.isArray(arr)) {
+      arr.forEach(item => {
+        if (item.fecha_extraccion) {
+          daySet.add(item.fecha_extraccion.split('T')[0])
+        }
+      })
+    }
+  })
+  days.value = Array.from(daySet).sort().reverse().slice(0, 14).map(d => ({
+    date: d,
+    label: formatDayLabel(d)
+  }))
 }
 
 const openEdit = (item) => {
@@ -188,6 +257,50 @@ const eliminar = async (item) => {
   }
 }
 
+const loadReddit = async () => {
+  if (content.value.reddit?.length) return
+  try {
+    const r = await axios.get(`${API}/api/research/reddit`)
+    content.value.reddit = (r.data.posts || []).map((p, i) => ({
+      id: `reddit_${i}`,
+      titulo: p.title,
+      plataforma: 'reddit',
+      url: p.url,
+      views: p.score,
+      likes: p.score,
+      fecha_publicacion: p.created,
+      fecha_extraccion: new Date().toISOString()
+    }))
+  } catch (e) {
+    console.error('Error loading reddit:', e)
+  }
+}
+
+const loadGithub = async () => {
+  if (content.value.github?.length) return
+  try {
+    const r = await axios.get(`${API}/api/research/github/trending`)
+    content.value.github = (r.data.repositories || []).map((repo, i) => ({
+      id: `github_${i}`,
+      titulo: repo.name,
+      plataforma: 'github',
+      url: repo.url,
+      stars: repo.stars,
+      fecha_extraccion: new Date().toISOString()
+    }))
+  } catch (e) {
+    console.error('Error loading github:', e)
+  }
+}
+
+const formatDayLabel = (d) => {
+  const today = new Date().toISOString().split('T')[0]
+  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+  if (d === today) return 'Hoy'
+  if (d === yesterday) return 'Ayer'
+  return new Date(d).toLocaleDateString('es-ES', { month: 'short', day: 'numeric' })
+}
+
 const formatDate = (d) => {
   if (!d) return ''
   return new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -207,12 +320,19 @@ onMounted(load)
 .view { padding: 20px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .header h1 { font-size: 24px; margin: 0; }
+.header-actions { display: flex; gap: 10px; }
+.btn-sync { background: #8b5cf6; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.btn-sync:disabled { opacity: 0.7; }
 .btn-refresh { background: var(--accent); color: white; border: none; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; font-size: 18px; }
 .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
 .tabs button { background: #1e293b; color: #94a3b8; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
 .tabs button.active { background: #8b5cf6; color: white; }
 .count { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 10px; font-size: 12px; }
 .filters { margin-bottom: 20px; }
+.days-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+.day-btn { padding: 6px 14px; border: 1px solid #ddd; border-radius: 20px; background: white; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+.day-btn:hover { background: #f0f0f0; }
+.day-btn.active { background: #3498db; color: white; border-color: #3498db; }
 .select { background: #1e293b; border: 1px solid #334155; color: white; padding: 10px 16px; border-radius: 8px; min-width: 200px; }
 .content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
 .content-card { background: #1e293b; border-radius: 12px; overflow: hidden; transition: transform 0.2s; border-left: 4px solid; cursor: pointer; }
@@ -225,6 +345,9 @@ onMounted(load)
 .platform.tiktok { background: #ff0050; }
 .platform.youtube { background: #f00; }
 .platform.linkedin { background: #0077b5; }
+.platform.reddit { background: #ff4500; }
+.platform.github { background: #333; }
+.repo-desc { font-size: 12px; color: #888; margin: 5px 0; }
 .rating { color: #fbbf24; cursor: pointer; }
 .rating span { opacity: 0.3; }
 .rating span.filled { opacity: 1; }
@@ -233,6 +356,7 @@ onMounted(load)
 .creator { color: #94a3b8; font-size: 14px; margin: 0 0 8px 0; }
 .dates { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #64748b; }
 .date-pub { color: #10b981; }
+.date-added { color: #6366f1; font-size: 0.85rem; }
 .card-stats { display: flex; gap: 16px; padding: 0 16px; font-size: 13px; color: #64748b; }
 .card-stats span { display: flex; align-items: center; gap: 4px; }
 .card-actions { padding: 12px 16px; border-top: 1px solid #334155; display: flex; gap: 8px; flex-wrap: wrap; }

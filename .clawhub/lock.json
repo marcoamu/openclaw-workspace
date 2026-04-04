@@ -248,6 +248,58 @@
     "agentguard": {
       "version": "1.0.0",
       "installedAt": 1773259881548
+    },
+    "remotion": {
+      "version": "1.0.1",
+      "installedAt": 1774135306607
+    },
+    "academic-deep-research": {
+      "version": "1.0.0",
+      "installedAt": 1774135311711
+    },
+    "3d-model-generation": {
+      "version": "1.0.0",
+      "installedAt": 1774135335722
+    },
+    "openclaw-comfyui-imagegenerate": {
+      "version": "1.0.0",
+      "installedAt": 1774135592795
+    },
+    "comfyui-video": {
+      "version": "1.0.0",
+      "installedAt": 1774135612236
+    },
+    "prompt-architect": {
+      "version": "1.0.0",
+      "installedAt": 1774135647470
+    },
+    "promptify": {
+      "version": "3.1.0",
+      "installedAt": 1774135656289
+    },
+    "prompt-enhancer": {
+      "version": "1.0.1",
+      "installedAt": 1774135660943
+    },
+    "scrapling-web-scraper": {
+      "version": "1.0.0",
+      "installedAt": 1774162861854
+    },
+    "scrapling-official": {
+      "version": "0.4.2",
+      "installedAt": 1774162874018
+    },
+    "brainstorm": {
+      "version": "1.0.0",
+      "installedAt": 1774389900535
+    },
+    "market-research-agent": {
+      "version": "1.0.0",
+      "installedAt": 1774389906481
+    },
+    "ai-researcher": {
+      "version": "1.0.0",
+      "installedAt": 1774389912055
     }
   }
 }

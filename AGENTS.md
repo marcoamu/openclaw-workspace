@@ -238,3 +238,10 @@ This is a starting point. Add your own conventions, style, and rules as you figu
 - Clean up broken fetch/JSON.stringify fragments
 - Always test after code changes
 
+
+## Quick Reference
+Before answering questions about:
+- Passwords/tokens → Read QUICK_REFERENCE.md
+- Past decisions → Search memory files
+- System configuration → Read MEMORY.md
+- Project docs → Read /root/.obsidian/Projects/

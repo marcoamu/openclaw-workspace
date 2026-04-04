@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📚 Documentación - OpenClaw</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f23; color: #e0e0e0; line-height: 1.8; padding: 40px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { font-size: 2.5em; color: #4ecdc4; margin-bottom: 30px; border-bottom: 2px solid #4ecdc4; padding-bottom: 15px; }
+        h2 { color: #f39c12; margin: 40px 0 20px; font-size: 1.5em; }
+        h3 { color: #3498db; margin: 25px 0 10px; }
+        p { margin: 15px 0; }
+        code { background: #1a1a2e; padding: 2px 8px; border-radius: 4px; color: #e74c3c; font-family: 'Courier New', monospace; }
+        pre { background: #1a1a2e; padding: 20px; border-radius: 8px; overflow-x: auto; margin: 20px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        th { background: #1a1a2e; color: #4ecdc4; }
+        tr:hover { background: #1a1a2e; }
+        .card { background: #1a1a2e; padding: 20px; border-radius: 12px; margin: 15px 0; border-left: 4px solid #4ecdc4; }
+        .card h3 { margin-top: 0; }
+        .tag { display: inline-block; background: #4ecdc4; color: #0f0f23; padding: 2px 10px; border-radius: 12px; font-size: 0.8em; margin-right: 8px; }
+        .tag.warning { background: #f39c12; }
+        .tag.success { background: #27ae60; }
+        .back { display: inline-block; margin-bottom: 20px; color: #4ecdc4; text-decoration: none; }
+        .back:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back">← Volver</a>
+        <h1>📚 Documentación - OpenClaw</h1>
+        
+        <div class="card">
+            <h3>🎯 Proyectos Documentados</h3>
+            <p>Sistema completo de documentación creado en Obsidian.</p>
+        </div>
+
+        <h2>📁 Proyectos</h2>
+        
+        <div class="card">
+            <h3>001 - Visión General del Sistema</h3>
+            <p>Información general del servidor, bases de datos y tecnologías.</p>
+            <span class="tag">Frontend: Vue.js (3000)</span>
+            <span class="tag">Backend: FastAPI (8000)</span>
+            <span class="tag">DB: PostgreSQL</span>
+        </div>
+
+        <div class="card">
+            <h3>002 - Sistema de Finanzas</h3>
+            <p>Seguimiento financiero, importación CSV y categorías.</p>
+            <span class="tag">transacciones table</span>
+            <span class="tag warning">CSV Europeo (#;FECHA)</span>
+        </div>
+
+        <div class="card">
+            <h3>003 - Creadores de Contenido</h3>
+            <p>Gestión de TikTok, YouTube y LinkedIn.</p>
+            <span class="tag">tracking</span>
+            <span class="tag">extracción</span>
+        </div>
+
+        <div class="card">
+            <h3>004 - Sistema de Investigación</h3>
+            <p>Búsqueda Tavily, embeddings y RSS feeds.</p>
+            <span class="tag">Tavily API</span>
+            <span class="tag">pgvector</span>
+        </div>
+
+        <div class="card">
+            <h3>005 - Sistema de Agentes</h3>
+            <p>Agentes LangGraph para automatización.</p>
+            <span class="tag">Research</span>
+            <span class="tag">Finance</span>
+            <span class="tag">Frontend</span>
+            <span class="tag">Backend</span>
+        </div>
+
+        <div class="card">
+            <h3>006 - Sistema de Noticias</h3>
+            <p>Extracción RSS de BBC, Europa Press, TechCrunch.</p>
+            <span class="tag">20 noticias/día</span>
+            <span class="tag success">Cron: 7:00 AM</span>
+        </div>
+
+        <div class="card">
+            <h3>007 - Autenticación</h3>
+            <p>Login JWT con bcrypt.</p>
+            <span class="tag">admin / Control9capo8</span>
+            <span class="tag">1 hora timeout</span>
+        </div>
+
+        <div class="card">
+            <h3>🎬 Presentaciones en Video</h3>
+            <p>Sistema de generación de videos dinámicos.</p>
+            <span class="tag">FFmpeg</span>
+            <span class="tag">Pillow</span>
+        </div>
+
+        <hr style="margin: 50px 0; border-color: #333;">
+        
+        <h2>📊 Servicios Actuales</h2>
+        <table>
+            <tr><th>Servicio</th><th>URL</th><th>Estado</th></tr>
+            <tr><td>Frontend Vue</td><td>http://212.227.107.120:3000</td><td>✅ Activo</td></tr>
+            <tr><td>Backend API</td><td>http://212.227.107.120:8000</td><td>✅ Activo</td></tr>
+            <tr><td>Static</td><td>http://212.227.107.120:4000</td><td>✅ Activo</td></tr>
+            <tr><td>OpenClaw</td><td>http://212.227.107.120:18789</td><td>✅ Activo</td></tr>
+            <tr><td>Documentación</td><td>/docs.html</td><td>✅ Activo</td></tr>
+        </table>
+
+        <hr style="margin: 50px 0; border-color: #333;">
+        <p style="color: #666;">📝 Obsidian Vault: <code>/root/.obsidian/</code></p>
+        <p style="color: #666; font-size: 0.9em;">Última actualización: 2026-03-18</p>
+    </div>
+</body>
+</html>

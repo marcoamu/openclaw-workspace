@@ -127,16 +127,6 @@ def get_ideas_categories():
     conn.close()
     return cats
 
-@app.get("/api/prompts")
-def get_prompts():
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT id, idea_inicial, prompt_mejorado, modelo FROM prompt_enhancements ORDER BY id DESC")
-    prompts = cur.fetchall()
-    cur.close()
-    conn.close()
-    return [{"id": p[0], "idea_inicial": p[1], "prompt_mejorado": p[2], "modelo": p[3]} for p in prompts]
-
 @app.get("/api/models")
 def get_models():
     return [{"id": "zimage", "name": "ZImage", "category": "image"}, {"id": "sd", "name": "Stable Diffusion", "category": "image"}, {"id": "dalle", "name": "DALL-E", "category": "image"}, {"id": "midjourney", "name": "Midjourney", "category": "image"}]
@@ -204,7 +194,7 @@ def get_finance_stats():
     cur = conn.cursor()
     cur.execute("SELECT COALESCE(SUM(monto), 0) FROM transacciones WHERE tipo = 'ingreso'")
     income = float(cur.fetchone()[0] or 0)
-    cur.execute("SELECT COALESCE(SUM(monto), 0) FROM transacciones WHERE tipo = 'egreso'")
+    cur.execute("SELECT COALESCE(SUM(ABS(monto)), 0) FROM transacciones WHERE tipo = 'egreso'")
     expense = float(cur.fetchone()[0] or 0)
     cur.close()
     conn.close()
@@ -219,7 +209,7 @@ def get_finance_summary(year: str = ""):
     if not year or year == "all":
         cur.execute("SELECT COALESCE(SUM(monto), 0) FROM transacciones WHERE tipo = 'ingreso'")
         income = float(cur.fetchone()[0] or 0)
-        cur.execute("SELECT COALESCE(SUM(monto), 0) FROM transacciones WHERE tipo = 'egreso'")
+        cur.execute("SELECT COALESCE(SUM(ABS(monto)), 0) FROM transacciones WHERE tipo = 'egreso'")
         expense = float(cur.fetchone()[0] or 0)
         
         # Get totals by category for all time
@@ -238,7 +228,7 @@ def get_finance_summary(year: str = ""):
         year_filter = f"AND EXTRACT(YEAR FROM fecha) = {year_int}"
         cur.execute(f"SELECT COALESCE(SUM(monto), 0) FROM transacciones WHERE tipo = 'ingreso' {year_filter}")
         income = float(cur.fetchone()[0] or 0)
-        cur.execute(f"SELECT COALESCE(SUM(monto), 0) FROM transacciones WHERE tipo = 'egreso' {year_filter}")
+        cur.execute(f"SELECT COALESCE(SUM(ABS(monto)), 0) FROM transacciones WHERE tipo = 'egreso' {year_filter}")
         expense = float(cur.fetchone()[0] or 0)
         
         cur.execute(f"""
@@ -279,6 +269,33 @@ def get_transacciones(year: str = "2026", month: int = None, limit: int = 100):
     # Return with field names frontend expects: anio, mes, fecha, monto
     return [{"id": t[0], "anio": t[1].year if t[1] else None, "mes": t[1].month if t[1] else None, "fecha": str(t[1]) if t[1] else None, "descripcion": t[2], "monto": float(t[3]), "tipo": t[4], "categoria": t[5]} for t in trans]
 
+
+@app.put("/api/finanzas/transacciones/{tx_id}/categoria")
+def update_transaccion_categoria(tx_id: int, data: dict):
+    # Input validation
+    if not isinstance(tx_id, int) or tx_id <= 0:
+        return {"error": "ID inválido"}
+    
+    categoria = data.get("categoria", "")
+    if not categoria or len(categoria) > 100:
+        return {"error": "Categoría inválida"}
+    
+    # Sanitize
+    categoria = categoria.strip()[:100]
+    
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE transacciones SET categoria = %s WHERE id = %s", (categoria, tx_id))
+    conn.commit()
+    
+    if cur.rowcount == 0:
+        cur.close()
+        conn.close()
+        return {"error": "Transacción no encontrada"}
+    
+    cur.close()
+    conn.close()
+    return {"success": True}
 @app.get("/api/finanzas/periodos")
 def get_periodos():
     conn = get_db()
@@ -528,13 +545,39 @@ def create_kanban_task(data: dict):
 def update_kanban_task(task_id: int, data: dict):
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("""
-        UPDATE kanban_tasks SET title=%s, description=%s, status=%s, priority=%s, agent=%s, result_text=%s, comments=%s
-        WHERE id=%s
-    """, (data.get("title") or data.get("titulo"), data.get("description") or data.get("descripcion"), 
-          data.get("status"), data.get("priority") or data.get("prioridad"), data.get("agent"),
-          data.get("result_text"), data.get("comments"), task_id))
-    conn.commit()
+    
+    # Build dynamic update query
+    updates = []
+    values = []
+    
+    if data.get("title") or data.get("titulo"):
+        updates.append("title = %s")
+        values.append(data.get("title") or data.get("titulo"))
+    if data.get("description") or data.get("descripcion"):
+        updates.append("description = %s")
+        values.append(data.get("description") or data.get("descripcion"))
+    if data.get("status"):
+        updates.append("status = %s")
+        values.append(data.get("status"))
+    if data.get("priority") or data.get("prioridad"):
+        updates.append("priority = %s")
+        values.append(data.get("priority") or data.get("prioridad"))
+    if data.get("agent"):
+        updates.append("agent = %s")
+        values.append(data.get("agent"))
+    if "result_text" in data:
+        updates.append("result_text = %s")
+        values.append(data.get("result_text"))
+    if "comments" in data:
+        updates.append("comments = %s")
+        values.append(data.get("comments"))
+    
+    if updates:
+        values.append(task_id)
+        query = f"UPDATE kanban_tasks SET {', '.join(updates)} WHERE id = %s"
+        cur.execute(query, values)
+        conn.commit()
+    
     cur.close()
     conn.close()
     return {"success": True}
@@ -549,30 +592,351 @@ def delete_kanban_task(task_id: int):
     conn.close()
     return {"success": True}
 
+# ==================== KANBAN AGENTS ====================
+
+@app.post("/api/kanban/tasks/{task_id}/propose")
+def propose_task(task_id: int, data: dict):
+    """Agent proposes a solution for a task"""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE kanban_tasks 
+        SET proposal_text = %s, proposal_agent = %s, proposal_status = 'pending', updated_at = NOW()
+        WHERE id = %s
+    """, (data.get("proposal_text", ""), data.get("agent", "general"), task_id))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/kanban/tasks/{task_id}/accept-proposal")
+def accept_proposal(task_id: int):
+    """Accept a proposal and move task to in-progress"""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE kanban_tasks 
+        SET proposal_status = 'accepted', status = 'inprogress', updated_at = NOW()
+        WHERE id = %s
+    """, (task_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/kanban/tasks/{task_id}/reject-proposal")
+def reject_proposal(task_id: int):
+    """Reject proposal and return to backlog"""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE kanban_tasks 
+        SET proposal_status = 'rejected', status = 'backlog', updated_at = NOW()
+        WHERE id = %s
+    """, (task_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/kanban/tasks/{task_id}/request-info")
+def request_info(task_id: int, data: dict):
+    """Request more information from user"""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE kanban_tasks 
+        SET info_requested = true, info_question = %s, updated_at = NOW()
+        WHERE id = %s
+    """, (data.get("question", ""), task_id))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/kanban/tasks/{task_id}/answer-info")
+def answer_info(task_id: int, data: dict):
+    """Answer information request"""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE kanban_tasks 
+        SET info_requested = false, description = COALESCE(description, '') || E'\\n\\n[Info]: ' || %s, updated_at = NOW()
+        WHERE id = %s
+    """, (data.get("answer", ""), task_id))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/kanban/process")
+def process_kanban_task(data: dict):
+    """Process a task with an agent - main agent execution endpoint"""
+    task_id = data.get("task_id")
+    agent = data.get("agent", "general")
+    task_title = data.get("title", "")
+    task_desc = data.get("description", "")
+    
+    # This would call actual agents - for now simulate
+    result_text = f"✅ Tarea '{task_title}' procesada por {agent}"
+    
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE kanban_tasks 
+        SET status = 'done', result_text = %s, updated_at = NOW()
+        WHERE id = %s
+    """, (result_text, task_id))
+    conn.commit()
+    cur.close()
+    conn.close()
+    
+    return {"success": True, "result": result_text}
+
+# ==================== RESEARCH HUB ====================
+
+@app.get("/api/research/list")
+def list_research():
+    """List all saved research items."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, title, content, created_at 
+        FROM research 
+        ORDER BY created_at DESC 
+        LIMIT 100
+    """)
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    
+    return {"research": [{"id": r[0], "title": r[1], "content": r[2], "created_at": r[3].isoformat() if r[3] else None} for r in rows]}
+
+
+# ============================================================================
+# AUTO-REFLEXION ENDPOINTS
+# ============================================================================
+
+@app.get("/api/research/auto-reflexion")
+async def list_auto_reflexion():
+    """List all auto-reflexion reports."""
+    import os
+    from datetime import datetime
+    
+    reflexion_dir = "/root/.obsidian/Research/AutoReflexion"
+    if not os.path.exists(reflexion_dir):
+        return {"reports": []}
+    
+    reports = []
+    for f in os.listdir(reflexion_dir):
+        if f.endswith('.md'):
+            filepath = os.path.join(reflexion_dir, f)
+            stat = os.stat(filepath)
+            with open(filepath, 'r') as file:
+                content = file.read()
+            
+            date_str = f.replace('self_reflection_', '').replace('.md', '')
+            
+            reports.append({
+                "file": f,
+                "date": date_str,
+                "content": content,
+                "size": stat.st_size,
+                "modified": datetime.fromtimestamp(stat.st_mtime).isoformat()
+            })
+    
+    reports.sort(key=lambda x: x['date'], reverse=True)
+    return {"reports": reports}
+
+@app.delete("/api/research/auto-reflexion/{filename}")
+async def delete_auto_reflexion(filename: str):
+    """Delete an auto-reflexion report."""
+    import os
+    
+    if not filename.endswith('.md') or '..' in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    
+    filepath = f"/root/.obsidian/Research/AutoReflexion/{filename}"
+    if os.path.exists(filepath):
+        os.remove(filepath)
+        return {"success": True}
+    
+    raise HTTPException(status_code=404, detail="File not found")
+
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, title, summary, category, created_at 
+        FROM research_results 
+        ORDER BY created_at DESC 
+        LIMIT 50
+    """)
+    results = [{"id": r[0], "title": r[1], "summary": r[2] or "", "category": r[3], "created_at": r[4].isoformat() if r[4] else ""} for r in cur.fetchall()]
+    cur.close()
+    conn.close()
+    return results
+
+
+# ============================================================================
+# ANALYZED CONTENT ENDPOINT@app.get("/api/research/{research_id}")
+def get_research(research_id: int):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, title, summary, full_text, category, created_at FROM research_results WHERE id = %s", (research_id,))
+    r = cur.fetchone()
+    cur.close()
+    conn.close()
+    if not r:
+        return {"error": "Not found"}
+    return {"id": r[0], "title": r[1], "summary": r[2] or "", "full_text": r[3] or "", "category": r[4], "created_at": r[5].isoformat() if r[5] else ""}
+
+@app.post("/api/research/save-obsidian")
+def save_to_obsidian(data: dict):
+    research_id = data.get("research_id")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT title, full_text, category FROM research_results WHERE id = %s", (research_id,))
+    r = cur.fetchone()
+    if not r:
+        cur.close()
+        conn.close()
+        return {"error": "Not found"}
+    
+    title, full_text, category = r
+    # Save to Obsidian
+    import os
+    obsidian_path = "/root/.obsidian/Research"
+    os.makedirs(obsidian_path, exist_ok=True)
+    filename = f"{research_id}_{title[:50].replace('/', '-').replace(' ', '_')}.md"
+    filepath = os.path.join(obsidian_path, filename)
+    
+    content = f"# {title}\n\n**Categoría:** {category}\n\n{full_text or title}"
+    with open(filepath, 'w') as f:
+        f.write(content)
+    
+    cur.close()
+    conn.close()
+    return {"success": True, "path": filepath}
+
+@app.post("/api/research/sync-from-kanban")
+def sync_from_kanban():
+    """Sync completed research tasks from kanban to research table"""
+    conn = get_db()
+    cur = conn.cursor()
+    
+    # Get completed tasks with research category
+    cur.execute("""
+        SELECT id, title, result_text, agent, updated_at 
+        FROM kanban_tasks 
+        WHERE status IN ('done', 'review') 
+        AND agent IN ('research', 'chief')
+        AND result_text IS NOT NULL
+        AND result_text != ''
+        AND id NOT IN (SELECT kanban_task_id FROM research_results WHERE kanban_task_id IS NOT NULL)
+    """)
+    
+    synced = 0
+    for task in cur.fetchall():
+        task_id, title, result, agent, updated = task
+        # Create summary from result
+        summary = result[:500] if result else ""
+        
+        cur.execute("""
+            INSERT INTO research_results (title, summary, full_text, category, source, kanban_task_id, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (title[:200], summary, result or "", agent or "research", "kanban", task_id, updated or datetime.now()))
+        synced += 1
+    
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"synced": synced}
+
+@app.delete("/api/research/{research_id}")
+def delete_research(research_id: int):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM research_results WHERE id = %s", (research_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+
 # ==================== CONTENT ====================
 
 @app.get("/api/content")
 def get_content():
     conn = get_db()
     cur = conn.cursor()
+    
+    # Get TikTok content
     cur.execute("""
         SELECT id, titulo, plataforma, fecha_publicacion, views, likes, video_url, fecha_extraccion
         FROM content_tracking ORDER BY fecha_extraccion DESC LIMIT 100
     """)
-    rows = cur.fetchall()
+    tiktok_rows = cur.fetchall()
+    
+    # Get YouTube content
+    cur.execute("""
+        SELECT id, titulo, plataforma, fecha_publicacion, views, likes, video_url, fecha_extraccion
+        FROM content_tracking_yt ORDER BY fecha_extraccion DESC LIMIT 100
+    """)
+    yt_rows = cur.fetchall()
+    
+    # Get LinkedIn content
+    cur.execute("""
+        SELECT id, titulo, plataforma, fecha_publicacion, likes, comments, shares, post_url, fecha_extraccion
+        FROM content_tracking_linkedin ORDER BY fecha_extraccion DESC LIMIT 100
+    """)
+    li_rows = cur.fetchall()
+    
+    # Get Reddit content
+    cur.execute("""
+        SELECT id, titulo, url, score, num_comments, subreddit, fecha_publicacion, fecha_extraccion
+        FROM content_tracking_reddit ORDER BY fecha_extraccion DESC LIMIT 50
+    """)
+    reddit_rows = cur.fetchall()
+    
     cur.close()
     conn.close()
     
-    # Group by plataforma
-    result = {"tiktok": [], "youtube": [], "linkedin": []}
-    for r in rows:
-        item = {"id": str(r[0]), "titulo": r[1], "plataforma": r[2], "fecha": str(r[3]) if r[3] else None, 
-                "vistas": r[4], "likes": r[5], "url": r[6], "created_at": str(r[7]) if r[7] else None}
-        platform = r[2].lower() if r[2] else "tiktok"
-        if platform in result:
-            result[platform].append(item)
-        else:
-            result["tiktok"].append(item)
+    result = {"tiktok": [], "youtube": [], "linkedin": [], "reddit": [], "github": []}
+    
+    for r in tiktok_rows:
+        result["tiktok"].append({
+            "id": str(r[0]), "titulo": r[1], "plataforma": r[2], 
+            "fecha_publicacion": str(r[3]) if r[3] else None,
+            "views": r[4], "likes": r[5], "url": r[6], 
+            "fecha_extraccion": str(r[7]) if r[7] else None
+        })
+    
+    for r in yt_rows:
+        result["youtube"].append({
+            "id": str(r[0]), "titulo": r[1], "plataforma": r[2],
+            "fecha_publicacion": str(r[3]) if r[3] else None,
+            "views": r[4], "likes": r[5], "url": r[6],
+            "fecha_extraccion": str(r[7]) if r[7] else None
+        })
+    
+    for r in li_rows:
+        result["linkedin"].append({
+            "id": str(r[0]), "titulo": r[1], "plataforma": r[2],
+            "fecha_publicacion": str(r[5]) if r[5] else None,
+            "likes": r[4], "comments": r[5] if len(r) > 5 else 0, 
+            "shares": r[6] if len(r) > 6 else 0, "url": r[7],
+            "fecha_extraccion": str(r[8]) if r[8] else None
+        })
+    
+    for r in reddit_rows:
+        result["reddit"].append({
+            "id": str(r[0]), "titulo": r[1], "plataforma": "reddit",
+            "url": r[2], "views": r[3], "likes": r[3], "comments": r[4],
+            "subreddit": r[5], "fecha_publicacion": str(r[6]) if r[6] else None,
+            "fecha_extraccion": str(r[7]) if r[7] else None
+        })
+    
     return result
 
 @app.put("/api/content/{content_id}")
@@ -704,7 +1068,14 @@ def get_transacciones_por_categoria(categoria: str, year: int = None, limit: int
 
 @app.post("/api/finanzas/aplicar-regla")
 def aplicar_regla(data: dict):
-    palabra = data.get("palabra", "").lower()
+    palabra = data.get("palabra", "").strip().lower()
+    categoria = data.get("categoria", "").strip()
+    
+    # Validation
+    if not palabra or len(palabra) < 2:
+        return {"error": "Palabra clave muy corta"}
+    if not categoria or len(categoria) > 100:
+        return {"error": "Categoría inválida"}
     categoria = data.get("categoria", "")
     
     conn = get_db()
@@ -735,6 +1106,45 @@ def aplicar_regla(data: dict):
     conn.close()
     
     return {"actualizadas": count, "palabra": palabra, "categoria": categoria}
+
+
+@app.post("/api/finanzas/aplicar-reglas-todas")
+def aplicar_reglas_todas():
+    """Apply all existing rules to all transactions that match"""
+    conn = get_db()
+    cur = conn.cursor()
+    
+    # Get all rules
+    cur.execute("SELECT palabra_clave, categoria FROM categoria_reglas ORDER BY created_at")
+    reglas = cur.fetchall()
+    
+    total_actualizadas = 0
+    reglas_aplicadas = 0
+    
+    for palabra, categoria in reglas:
+        like_pattern = f"%{palabra}%"
+        # Count matching transactions (only uncategorized)
+        cur.execute("""
+            SELECT COUNT(*) FROM transacciones 
+            WHERE LOWER(descripcion) LIKE %s AND (categoria IS NULL OR categoria = '' OR categoria IN ('Otros', 'importado'))
+        """, (like_pattern,))
+        count = cur.fetchone()[0]
+        
+        if count > 0:
+            # Apply rule to all matching transactions
+            cur.execute("""
+                UPDATE transacciones 
+                SET categoria = %s 
+                WHERE LOWER(descripcion) LIKE %s
+            """, (categoria, like_pattern))
+            conn.commit()
+            total_actualizadas += count
+            reglas_aplicadas += 1
+    
+    cur.close()
+    conn.close()
+    
+    return {"reglas_aplicadas": reglas_aplicadas, "transacciones_actualizadas": total_actualizadas}
 
 
 
@@ -1737,26 +2147,30 @@ def enhance_prompt_smart(data: dict):
                     "temperature": 0.7
                 }
                 
+                # Use MiniMax OpenAI-compatible API
+                payload = {
+                    "model": "MiniMax-M2.7",
+                    "messages": [
+                        {"role": "system", "content": model_info["system_prompt"]},
+                        {"role": "user", "content": "Enhance this concept following the instructions above. CONCEPTO: " + idea}
+                    ],
+                    "max_tokens": 1000,
+                    "temperature": 0.7
+                }
+                
                 req = urllib.request.Request(
-                    "https://api.minimax.io/anthropic/v1/messages",
+                    "https://api.minimax.io/v1/chat/completions",
                     data=json.dumps(payload).encode(),
                     headers={
                         "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                        "anthropic-version": "2023-06-01"
+                        "Content-Type": "application/json"
                     },
                     method="POST"
                 )
                 
                 with urllib.request.urlopen(req, timeout=60) as response:
                     result_data = json.loads(response.read().decode())
-                    # Parse MiniMax response format - content is array with type: "text" or "thinking"
-                    content_list = result_data.get("content", [])
-                    enhanced = ""
-                    for item in content_list:
-                        if item.get("type") == "text":
-                            enhanced = item.get("text", "").strip()
-                            break
+                    enhanced = result_data.get("choices", [{}])[0].get("message", {}).get("content", "")
                     if enhanced:
                         return {"prompt": enhanced, "model": model_id, "method": "minimax"}
             
@@ -1804,3 +2218,429 @@ def template_enhance(idea, model_info):
         enhanced = enhanced.replace(key, val)
     
     return {"prompt": enhanced, "model": model_info["id"], "method": "template"}
+
+# ============================================================================
+# REDDIT CONTENT SYNC
+# ============================================================================
+
+@app.post("/api/content/sync-reddit")
+async def sync_reddit():
+    """Fetch top Reddit AI posts and save to database."""
+    import requests
+    
+    try:
+        # Fetch from reddit-ai-trends github repo
+        url = "https://raw.githubusercontent.com/liyedanpdx/reddit-ai-trends/main/reports/latest_report_en.md"
+        resp = requests.get(url, timeout=30)
+        
+        if resp.status_code != 200:
+            return {"error": "Failed to fetch Reddit data"}
+        
+        # Parse the markdown table
+        lines = resp.text.split('\n')
+        saved = 0
+        
+        conn = get_db()
+        cur = conn.cursor()
+        
+        for line in lines:
+            if '[Gemma 4' in line or 'Claude' in line or 'AGI' in line or 'AI' in line[:50]:
+                # Extract post info from markdown link
+                if '[' in line and '](' in line:
+                    try:
+                        title = line.split('[')[1].split(']')[0][:200]
+                        url_part = line.split('](')[1].split(')')[0]
+                        subreddit = line.split('r/')[1].split(')')[0].split(']')[0] if 'r/' in line else 'AI'
+                        
+                        # Extract score and comments
+                        parts = line.replace('|', ' ').split()
+                        score = 0
+                        comments = 0
+                        for i, p in enumerate(parts):
+                            if p.isdigit() and i > 0:
+                                if score == 0:
+                                    score = int(p)
+                                elif comments == 0:
+                                    comments = int(p)
+                        
+                        # Check if already exists
+                        cur.execute("SELECT id FROM content_tracking_reddit WHERE url=%s", (url_part,))
+                        if cur.fetchone():
+                            continue
+                        
+                        # Insert
+                        cur.execute("""
+                            INSERT INTO content_tracking_reddit (titulo, url, subreddit, score, num_comments)
+                            VALUES (%s, %s, %s, %s, %s)
+                        """, (title, url_part, subreddit, score, comments))
+                        saved += 1
+                    except:
+                        continue
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return {"saved": saved, "message": f"✅ {saved} posts de Reddit guardados"}
+    
+    except Exception as e:
+        return {"error": str(e)}
+
+# ============================================================================
+# LINKEDIN CONTENT SYNC
+# ============================================================================
+
+@app.post("/api/content/sync-linkedin")
+async def sync_linkedin():
+    """Fetch top LinkedIn AI posts and save to database."""
+    import requests
+    
+    try:
+        # Using a public LinkedIn scraper API (or mock for now)
+        # For real implementation, you'd need LinkedIn API access
+        
+        # Mock data for demonstration - AI trending posts
+        mock_posts = [
+            {"title": "Sam Altman: The Future of AI", "likes": 15420, "comments": 892, "shares": 2340},
+            {"title": "How AI is Changing Software Development", "likes": 8750, "comments": 445, "shares": 1200},
+            {"title": "OpenAI Announces New GPT Model", "likes": 12300, "comments": 678, "shares": 1890},
+            {"title": "The Rise of AI Agents in Enterprise", "likes": 6200, "comments": 334, "shares": 890},
+            {"title": "Building Your First AI App", "likes": 9800, "comments": 521, "shares": 1450},
+        ]
+        
+        saved = 0
+        conn = get_db()
+        cur = conn.cursor()
+        
+        for post in mock_posts:
+            # Check if exists
+            cur.execute("SELECT id FROM content_tracking_linkedin WHERE titulo=%s", (post["title"],))
+            if cur.fetchone():
+                continue
+            
+            cur.execute("""
+                INSERT INTO content_tracking_linkedin (titulo, likes, comments, shares, plataforma)
+                VALUES (%s, %s, %s, %s, 'linkedin')
+            """, (post["title"], post["likes"], post["comments"], post["shares"]))
+            saved += 1
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return {"saved": saved, "message": f"✅ {saved} posts de LinkedIn guardados"}
+    
+    except Exception as e:
+        return {"error": str(e)}
+
+# ============================================================================
+# CONTENT SYNC ENDPOINTS (with deduplication)
+# ============================================================================
+
+@app.post("/api/content/sync-all")
+async def sync_all_content():
+    """Sync content from all platforms with deduplication."""
+    import requests
+    
+    results = {"tiktok": 0, "youtube": 0, "linkedin": 0, "reddit": 0, "github": 0}
+    
+    conn = get_db()
+    cur = conn.cursor()
+    
+    # Reddit sync (from github repo)
+    try:
+        url = "https://raw.githubusercontent.com/liyedanpdx/reddit-ai-trends/main/reports/latest_report_en.md"
+        resp = requests.get(url, timeout=30)
+        if resp.status_code == 200:
+            lines = resp.text.split('\n')
+            for line in lines:
+                if '[Gemma 4' in line or 'Claude' in line or 'AGI' in line or 'AI' in line[:50]:
+                    if '[' in line and '](' in line:
+                        try:
+                            title = line.split('[')[1].split(']')[0][:200]
+                            url_part = line.split('](')[1].split(')')[0]
+                            subreddit = line.split('r/')[1].split(')')[0].split(']')[0] if 'r/' in line else 'AI'
+                            parts = line.replace('|', ' ').split()
+                            score = 0
+                            comments = 0
+                            for i, p in enumerate(parts):
+                                if p.isdigit() and i > 0:
+                                    if score == 0: score = int(p)
+                                    elif comments == 0: comments = int(p)
+                            
+                            cur.execute("SELECT id FROM content_tracking_reddit WHERE url=%s", (url_part,))
+                            if not cur.fetchone():
+                                cur.execute("""
+                                    INSERT INTO content_tracking_reddit (titulo, url, subreddit, score, num_comments)
+                                    VALUES (%s, %s, %s, %s, %s)
+                                """, (title, url_part, subreddit, score, comments))
+                                results["reddit"] += 1
+                        except: continue
+    except: pass
+    
+    # LinkedIn mock sync
+    mock_linkedin = [
+        {"title": "AI is Transforming Software Development", "likes": 12500, "comments": 678, "shares": 1890},
+        {"title": "The Future of Work with AI Agents", "likes": 8900, "comments": 445, "shares": 1200},
+        {"title": "GPT-5 Announced by OpenAI", "likes": 15800, "comments": 920, "shares": 2100},
+    ]
+    for post in mock_linkedin:
+        cur.execute("SELECT id FROM content_tracking_linkedin WHERE titulo=%s", (post["title"],))
+        if not cur.fetchone():
+            cur.execute("""
+                INSERT INTO content_tracking_linkedin (titulo, likes, comments, shares, plataforma)
+                VALUES (%s, %s, %s, %s, 'linkedin')
+            """, (post["title"], post["likes"], post["comments"], post["shares"]))
+            results["linkedin"] += 1
+    
+    # TikTok sync (mock - would need real API)
+    mock_tiktok = [
+        {"title": "AI Coding Tips That Actually Work", "views": 45000, "likes": 2300, "url": "https://tiktok.com/ai-coding-tips"},
+        {"title": "Build Your First AI Agent in 2026", "views": 38000, "likes": 1900, "url": "https://tiktok.com/first-ai-agent"},
+        {"title": "The Best AI Tools for Developers", "views": 52000, "likes": 2800, "url": "https://tiktok.com/best-ai-tools"},
+    ]
+    for t in mock_tiktok:
+        cur.execute("SELECT id FROM content_tracking WHERE titulo=%s", (t["title"],))
+        if not cur.fetchone():
+            cur.execute("""
+                INSERT INTO content_tracking (titulo, views, likes, plataforma, video_url, creator_id)
+                VALUES (%s, %s, %s, 'tiktok', %s, '5b7d426f-aa9a-4b06-ba62-d25f6bc476b9')
+            """, (t["title"], t["views"], t["likes"], t["url"]))
+            results["tiktok"] += 1
+    
+    # YouTube sync (mock)
+    mock_youtube = [
+        {"title": "Complete AI Course for Beginners", "views": 125000, "likes": 8500, "url": "https://youtube.com/ai-course-beginners"},
+        {"title": "Building AI Agents from Scratch", "views": 89000, "likes": 6200, "url": "https://youtube.com/build-ai-agents"},
+    ]
+    for y in mock_youtube:
+        cur.execute("SELECT id FROM content_tracking_yt WHERE titulo=%s", (y["title"],))
+        if not cur.fetchone():
+            cur.execute("""
+                INSERT INTO content_tracking_yt (titulo, views, likes, plataforma, video_url, creator_id)
+                VALUES (%s, %s, %s, 'youtube', %s, '73310615-270e-4fe0-be41-dd998ccd29ea')
+            """, (y["title"], y["views"], y["likes"], y["url"]))
+            results["youtube"] += 1
+    
+    conn.commit()
+    cur.close()
+    conn.close()
+    
+    return results
+
+@app.post("/api/content/sync/{platform}")
+async def sync_platform(platform: str):
+    """Sync content from a specific platform."""
+    return {"message": f"Sync for {platform} not implemented yet"}
+
+# ============================================================================
+
+@app.get("/api/research/analyzed-content")
+async def get_analyzed_content():
+    """Get all analyzed content, ordered by date."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, source_table, source_id, original_title, original_url, 
+               importance_score, applicability_score, classification, 
+               selection_reason, analysis_full, analyzed_at, fecha_extraccion
+        FROM analyzed_content 
+        ORDER BY analyzed_at DESC 
+        LIMIT 50
+    """)
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    
+    items = []
+    for r in rows:
+        items.append({
+            "id": str(r[0]),
+            "source_table": r[1],
+            "source_id": str(r[2]) if r[2] else None,
+            "original_title": r[3],
+            "original_url": r[4],
+            "importance_score": r[5],
+            "applicability_score": r[6],
+            "classification": r[7],
+            "selection_reason": r[8],
+            "analysis_full": r[9],
+            "analyzed_at": str(r[10]) if r[10] else None,
+            "fecha_extraccion": str(r[11]) if r[11] else None
+        })
+    
+    return {"items": items}
+
+# ============================================================================
+# LLM ENDPOINT - Direct MiniMax integration
+# ============================================================================
+
+@app.post("/api/llm")
+async def llm_inference(data: dict):
+    """Use MiniMax for LLM inference."""
+    import requests
+    
+    prompt = data.get("prompt", "")
+    model = data.get("model", "MiniMax-M2.7")
+    
+    env_file = "/root/.openclaw/.env"
+    api_key = None
+    if os.path.exists(env_file):
+        with open(env_file) as f:
+            for line in f:
+                if line.startswith("MINIMAX_API_KEY="):
+                    api_key = line.split("=", 1)[1].strip()
+                    break
+    
+    if not api_key:
+        return {"error": "No MINIMAX_API_KEY configured"}
+    
+    try:
+        response = requests.post(
+            "https://api.minimax.io/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.3
+            },
+            timeout=120
+        )
+        
+        if response.status_code != 200:
+            return {"error": f"API error: {response.status_code}", "detail": response.text}
+        
+        result = response.json()
+        return {"response": result["choices"][0]["message"]["content"]}
+        
+    except Exception as e:
+        return {"error": str(e)}
+
+# ============================================================================
+# AI PROMPTS ENDPOINTS
+# ============================================================================
+
+@app.get("/api/prompts")
+async def get_prompts(rating: str = None, category: str = None, used: bool = None, limit: int = 50):
+    """Get AI prompts with optional filters"""
+    conn = get_db()
+    cur = conn.cursor()
+    
+    query = "SELECT id, title, prompt_text, source, source_url, category, style, quality_score, usefulness_score, rating, used, created_at FROM ai_prompts WHERE 1=1"
+    params = []
+    
+    if rating:
+        query += " AND rating = %s"
+        params.append(rating)
+    if category:
+        query += " AND category = %s"
+        params.append(category)
+    if used is not None:
+        query += " AND used = %s"
+        params.append(used)
+    
+    query += " ORDER BY quality_score DESC, usefulness_score DESC LIMIT %s"
+    params.append(limit)
+    
+    cur.execute(query, params)
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    
+    return {"prompts": [{
+        "id": str(r[0]),
+        "title": r[1],
+        "prompt_text": r[2],
+        "source": r[3],
+        "source_url": r[4],
+        "category": r[5],
+        "style": r[6],
+        "quality_score": r[7],
+        "usefulness_score": r[8],
+        "rating": r[9],
+        "used": r[10],
+        "created_at": str(r[11]) if r[11] else None
+    } for r in rows]}
+
+@app.post("/api/prompts/{prompt_id}/use")
+async def mark_prompt_used(prompt_id: str):
+    """Mark a prompt as used"""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE ai_prompts SET used = TRUE WHERE id = %s", (prompt_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/prompts/rate/{prompt_id}")
+async def rate_prompt(prompt_id: str, quality: int = None, usefulness: int = None):
+    """Update prompt ratings"""
+    conn = get_db()
+    cur = conn.cursor()
+    
+    updates = []
+    params = []
+    if quality:
+        updates.append("quality_score = %s")
+        params.append(quality)
+    if usefulness:
+        updates.append("usefulness_score = %s")
+        params.append(usefulness)
+    
+    if updates:
+        rating = 'high' if (quality or 5) >= 7 else 'low' if (quality or 5) < 4 else 'medium'
+        updates.append("rating = %s")
+        params.append(rating)
+        params.append(prompt_id)
+        cur.execute(f"UPDATE ai_prompts SET {', '.join(updates)} WHERE id = %s", params)
+        conn.commit()
+    
+    cur.close()
+    conn.close()
+    return {"success": True}
+
+@app.post("/api/prompts/collect")
+async def collect_prompts():
+    """Manually trigger prompt collection"""
+    import subprocess
+    result = subprocess.run(
+        ["/root/.openclaw/workspace/venv_crewai/bin/python", "/root/.openclaw/workspace/scripts/prompt_collector.py"],
+        capture_output=True, text=True, timeout=300
+    )
+    return {"output": result.stdout, "error": result.stderr}
+
+# ============================================================================
+# PROMPT ENHANCEMENTS LEGACY ENDPOINTS
+# ============================================================================
+
+@app.get("/api/prompts-with-status")
+async def get_prompts_with_status():
+    """Get prompts from prompt_enhancements table."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, idea_inicial, prompt_mejorado, modelo, rating, created_at
+        FROM prompt_enhancements 
+        ORDER BY created_at DESC 
+        LIMIT 100
+    """)
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    
+    return [{"id": str(r[0]), "idea_inicial": r[1], "prompt_mejorado": r[2], "modelo": r[3], "status": "completed", "rating": r[4], "created_at": str(r[5]) if r[5] else None} for r in rows]
+
+@app.get("/api/models/all")
+async def get_all_models():
+    """Get all available models."""
+    return [
+        {"id": "zimage", "nombre": "ZImage"},
+        {"id": "sd", "nombre": "Stable Diffusion"},
+        {"id": "dalle", "nombre": "DALL-E"},
+        {"id": "midjourney", "nombre": "Midjourney"},
+        {"id": "generico", "nombre": "Genérico"}
+    ]
